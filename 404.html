@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/james/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Not found — James</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=26">
+</head>
+<body>
+<script src="photos.js?v=26"></script>
+<script src="data.js?v=26"></script>
+<script src="site.js?v=26"></script>
+
+<main class="page lost">
+  <pre id="lost" aria-hidden="true"></pre>
+  <div class="prose" style="margin:0 auto 18px">Nothing is filed under this address.</div>
+  <p style="font:13px var(--mono)"><a href="index.html">home</a> · <a href="photos.html">photos</a> · <a href="drawer.html?d=projects">projects</a></p>
+</main>
+
+<script src="ascii.js?v=26"></script>
+<script src="sig.js?v=26"></script>
+<script>
+  // big block 404, typed in column by column
+  const F = { 4: ["##  ##", "##  ##", "##  ##", "######", "    ##", "    ##", "    ##"], 0: ["######", "##  ##", "##  ##", "##  ##", "##  ##", "##  ##", "######"] };
+  const rows = F[4].map((r, i) => [r, F[0][i], F[4][i]].map(s => s.replace(/./g, "$&$&")).join("    "));
+  const el = document.getElementById("lost"), W = rows[0].length; let n = motionOK() ? 0 : W;
+  (function tick() { el.textContent = rows.map(r => r.slice(0, n).padEnd(W)).join("\n"); if (n++ < W) setTimeout(tick, 16); })();
+</script>
+</body>
+</html>

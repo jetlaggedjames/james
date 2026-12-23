@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orion Nebula — James</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="The Orion Nebula in hydrogen-alpha, from one 0.2 s frame to the finished image.">
+<meta property="og:title" content="Orion Nebula — James">
+<meta property="og:description" content="The Orion Nebula in hydrogen-alpha, from one 0.2 s frame to the finished image.">
+<meta property="og:image" content="https://jetlaggedjames.github.io/james/img/astro-m42.jpg">
+<meta property="og:url" content="https://jetlaggedjames.github.io/james/orion.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=26">
+</head>
+<body>
+<script src="photos.js?v=26"></script>
+<script src="data.js?v=26"></script>
+<script src="projects.js?v=26"></script>
+<script src="site.js?v=26"></script>
+
+<main class="page">
+  <div class="head"><h1>Orion Nebula</h1><span class="meta">project PRJ-0003 · <a href="drawer.html?d=projects&s=telescope">telescope</a></span></div>
+  <figure class="hero"><div class="rain" style="aspect-ratio:1176/644"><img src="img/astro-m42.jpg" alt="Orion Nebula in hydrogen-alpha"></div></figure>
+  <div class="prose" data-words="orion.story"><p>Version 1. This is my first try at a deep-sky object, made together with a friend.</p></div>
+  <h2 class="sub">Find the bow shock</h2>
+  <figure class="hero mark-up"><a class="big" href="img/astro-m42-detail.jpg"><img src="img/astro-m42-detail.jpg" alt="Close-up of the lower half of the nebula, with the star LL Orionis circled"></a>
+    <svg viewBox="0 0 1124 592" aria-hidden="true"><circle cx="708" cy="262" r="40"/><path d="M748 250L812 214"/></svg>
+    <a class="pinlab" style="left:72.6%;top:30%" href="https://science.nasa.gov/asset/hubble/bow-shock-near-young-star-ll-ori" target="_blank" rel="noopener">LL Orionis ↗</a></figure>
+  <div class="prose"><p>LL Orionis is a young star blowing a hard wind. Where that wind hits the gas flowing out of the nebula, it piles up into a curve, like the wave in front of a ship. <a href="https://science.nasa.gov/asset/hubble/bow-shock-near-young-star-ll-ori" target="_blank" rel="noopener">Hubble’s view of it, at NASA</a>.</p></div>
+  <h2 class="sub">One frame, then 4,800</h2>
+  <figure class="hero"><canvas id="stack" class="labc" role="img" aria-label="The Orion Nebula coming out of the noise as more frames are stacked"></canvas>
+    <div class="slide"><input type="range" id="stackn" min="0" max="100" value="0" aria-label="Frames stacked"><span id="stackl"></span></div>
+    <figcaption>Drag to stack. This one is simulated from the finished image. The real ones are below.</figcaption></figure>
+  <div class="mos m2"><a href="img/m42-step1.jpg"><img src="img/t/m42-step1.jpg" alt="One real 0.2 second frame" loading="lazy"></a><a href="img/m42-step2.jpg"><img src="img/t/m42-step2.jpg" alt="About 4,800 frames, stacked" loading="lazy"></a></div>
+  <dl class="facts"><div><dt>shot</dt><dd>12 December 2026</dd></div><div><dt>exposure</dt><dd>4,800 × 0.2 s, about 16 min</dd></div><div><dt>telescope</dt><dd><a href="telescope.html">Sky-Watcher 300P, 12"</a></dd></div><div><dt>camera</dt><dd>Uranus-M with an Hα filter</dd></div><div><dt>software</dt><dd>SharpCap, Siril, GraXpert</dd></div></dl>
+  <div class="prose" data-words="orion.next"></div>
+</main>
+
+<script src="words.js?v=26"></script>
+<script src="media.js?v=26"></script>
+<script src="ascii.js?v=26"></script>
+<script src="sig.js?v=26"></script>
+<script src="project.js?v=26"></script>
+<script src="lab.js?v=26"></script>
+</body>
+</html>

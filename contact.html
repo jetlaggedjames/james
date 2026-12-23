@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact — James</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Get in touch with James.">
+<meta property="og:title" content="Contact James">
+<meta property="og:description" content="Get in touch with James.">
+<meta property="og:image" content="https://jetlaggedjames.github.io/james/card.jpg">
+<meta property="og:url" content="https://jetlaggedjames.github.io/james/contact.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=26">
+</head>
+<body>
+<script src="photos.js?v=26"></script>
+<script src="data.js?v=26"></script>
+<script src="site.js?v=26"></script>
+
+<main class="page">
+  <div class="head"><h1>Contact</h1><span class="meta">form 01 · correspondence</span></div>
+  <p class="closed" id="closed" hidden>The contact form is closed right now. If I emailed you, just reply to that email and it comes straight to me.</p>
+  <!-- Web3Forms forwards messages to the owner; the address is never on the page. The key lives in form-key.txt. -->
+  <form class="card" id="f">
+    <input type="hidden" name="access_key" value="">
+    <input type="hidden" name="subject" value="New message from the archive">
+    <input type="checkbox" name="botcheck" style="display:none">
+    <label for="n">Name</label><input id="n" name="name" required autocomplete="name">
+    <label for="e">Email</label><input id="e" name="email" type="email" required autocomplete="email">
+    <label for="m">Message</label><textarea id="m" name="message" required></textarea>
+    <button type="submit">send it →</button>
+    <div class="status" id="s"></div>
+  </form>
+  <p class="fine">Want the short version of what I do? <a href="work.html">It’s all on one page</a>.</p>
+</main>
+
+<script src="ascii.js?v=26"></script>
+<script src="sig.js?v=26"></script>
+<script>
+  const f = document.getElementById("f"), s = document.getElementById("s");
+  // The form switches itself on once a Web3Forms access key is saved in form-key.txt (that key is meant to be public).
+  const key = fetch("form-key.txt", { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => (t.match(/[0-9a-f]{8}-[0-9a-f-]{27}/i) || [""])[0]).catch(() => "");
+  key.then(k => { if (k) f.access_key.value = k; else { f.hidden = true; document.getElementById("closed").hidden = false; } });
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!await key) return;
+    s.textContent = "sending…";
+    try {
+      const r = await fetch("https://api.web3forms.com/submit", { method: "POST", body: new FormData(f) });
+      const j = await r.json();
+      s.textContent = j.success ? "Received. I'll write back soon." : "Something went wrong. Try again?";
+      if (j.success) f.reset();
+    } catch { s.textContent = "Couldn't send. Check your connection."; }
+  };
+</script>
+</body>
+</html>

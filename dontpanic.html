@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Don’t panic — James</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="You found it.">
+<meta property="og:title" content="Don’t panic — James">
+<meta property="og:description" content="You found it.">
+<meta property="og:image" content="https://jetlaggedjames.github.io/james/card.jpg">
+<meta property="og:url" content="https://jetlaggedjames.github.io/james/dontpanic.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=26">
+</head>
+<body>
+<script src="photos.js?v=26"></script>
+<script src="data.js?v=26"></script>
+<script src="projects.js?v=26"></script>
+<script src="site.js?v=26"></script>
+
+<main class="page dp">
+  <pre id="dp" aria-label="Don't panic"></pre>
+  <p class="big">You found page 42.</p>
+  <div class="prose"><p>Forty-two keeps turning up around here, and none of it was planned:</p></div>
+  <div class="specs">
+    <span>42</span><b>The ship I watched get caught on Flight 15 was <a href="timeline.html">Ship 42</a>.</b>
+    <span>42 mph</span><b>Aur’s speed on the cover of its <a href="aur.html">flight video</a>.</b>
+    <span>the sign</span><b>Rocket Ranch, where I shot the launch, has a DON’T PANIC sign.</b>
+    <span>42 ideas</span><b>This page was number 42 on the list.</b>
+  </div>
+  <p class="fine">Keep a towel handy. <a href="index.html">Back to the archive</a></p>
+</main>
+
+<script src="ascii.js?v=26"></script>
+<script src="sig.js?v=26"></script>
+<script>
+  // big friendly letters, drawn in characters
+  (async () => {
+    const pre = document.getElementById("dp"); try { await document.fonts.load("500 80px Newsreader"); } catch (e) {}
+    const draw = p => {
+      const W = pre.clientWidth, fs = Math.max(5, W / 150 / 0.6), C = Math.floor(W / (fs * 0.6)), narrow = W < 560, lines = narrow ? ["DON’T", "PANIC"] : ["DON’T PANIC"], R = Math.floor(C * 0.6 * (narrow ? 0.62 : 0.2));
+      const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = C; c.height = R; x.scale(1, 0.6); x.font = "500 100px Newsreader, Georgia, serif";
+      const w = Math.max(...lines.map(l => x.measureText(l).width)), s = C * 0.97 / w; x.font = `500 ${100 * s}px Newsreader, Georgia, serif`; x.textBaseline = "middle"; x.textAlign = "center";
+      lines.forEach((l, i) => x.fillText(l, C / 2, R / 0.6 * (i + 0.5) / lines.length));
+      const d = x.getImageData(0, 0, C, R).data; let t = "";
+      for (let r = 0; r < R; r++) { for (let k = 0; k < C; k++) { const a = d[(r * C + k) * 4 + 3], on = k / C < p * 1.2 - Math.random() * 0.2; t += !on ? " " : a > 170 ? "42"[(r + k) % 2] : a > 80 ? ":" : " "; } t += "\n"; }
+      pre.style.fontSize = fs + "px"; pre.textContent = t;
+    };
+    if (!motionOK()) draw(1); else { const t0 = performance.now(), f = t => { const p = Math.min(1, (t - t0) / 1100); draw(p); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => draw(1), 120); });
+  })();
+</script>
+</body>
+</html>

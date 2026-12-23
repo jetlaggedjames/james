@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pneumatic Roadster v6 — Simulator &amp; Build Guide</title>
+<style>
+:root{--bg:#0d1117;--panel:#141a22;--panel2:#1a222c;--line:#263140;--ink:#e6edf3;--mut:#8b98a8;--acc:#4ea1ff;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--hi:#ffd166}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:13px}
+header{display:flex;align-items:center;gap:18px;padding:10px 16px;border-bottom:1px solid var(--line);background:#0b0f14;position:sticky;top:0;z-index:5}
+header h1{font-size:15px;margin:0;font-weight:800;letter-spacing:-.01em}header h1 span{color:var(--acc)}
+nav{display:flex;gap:4px}nav button{background:none;border:1px solid transparent;color:var(--mut);padding:6px 12px;border-radius:6px;font:inherit;cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--line);background:var(--panel2)}
+.tab{display:none}.tab.on{display:block}
+#sim{display:grid;grid-template-columns:290px 1fr 330px;height:calc(100vh - 47px)}
+#controls,#results{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:10px 12px}
+#results{border-right:none;border-left:1px solid var(--line)}
+#center{position:relative;display:flex;flex-direction:column;min-width:0}
+#view{flex:1;position:relative;min-height:200px}#view canvas{display:block}
+#hud{position:absolute;left:10px;top:10px;font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(10,14,20,.72);padding:8px 10px;border-radius:8px;line-height:1.55;pointer-events:none}
+#legend{position:absolute;right:10px;top:10px;background:rgba(10,14,20,.72);padding:8px 10px;border-radius:8px;font-size:11px;line-height:1.7}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#viewbtns{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
+#viewbtns label{background:rgba(10,14,20,.8);padding:5px 8px;border-radius:6px;cursor:pointer;user-select:none}
+#timeline{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line);background:var(--panel)}
+#timeline input[type=range]{flex:1}
+button.b{background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:6px 10px;border-radius:6px;font:inherit;cursor:pointer}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#04111f;font-weight:600}
+#charts{height:230px;border-top:1px solid var(--line);background:#0b0f14}
+#charts canvas{width:100%;height:100%;display:block}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:16px 0 6px;font-weight:600}
+h3:first-child{margin-top:4px}
+.row{margin:7px 0}.row label{display:flex;justify-content:space-between;color:var(--mut);margin-bottom:3px}.row label b{color:var(--ink);font-weight:500;font-family:'JetBrains Mono',monospace;font-size:12px}
+.row input[type=range]{width:100%;accent-color:var(--acc)}
+select{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px;font:inherit}
+.chk{display:flex;align-items:center;gap:8px;margin:7px 0;color:var(--ink);cursor:pointer}
+.hint{color:var(--mut);font-size:11px;line-height:1.45;margin-top:3px}
+.verdict{padding:10px 12px;border-radius:8px;margin:4px 0 10px;font-weight:600;line-height:1.45}
+.verdict.ok{background:rgba(63,185,80,.13);border:1px solid rgba(63,185,80,.5)}
+.verdict.skip{background:rgba(210,153,34,.13);border:1px solid rgba(210,153,34,.5)}
+.verdict.bad{background:rgba(248,81,73,.13);border:1px solid rgba(248,81,73,.5)}
+.verdict small{display:block;font-weight:400;color:var(--mut);margin-top:3px}
+table.kv{width:100%;border-collapse:collapse}table.kv td{padding:4px 0;border-bottom:1px solid var(--line)}table.kv td:last-child{text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px}
+.bar{height:7px;background:var(--panel2);border-radius:4px;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;background:var(--acc)}
+.doc{max-width:980px;margin:0 auto;padding:28px 22px 80px;line-height:1.6;font-size:14px}
+.doc h2{font-size:22px;margin:38px 0 10px;letter-spacing:-.01em}.doc h2:first-child{margin-top:0}
+.doc h4{margin:20px 0 6px;font-size:15px}
+.doc table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.doc th,.doc td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}.doc th{color:var(--mut);font-weight:600;background:var(--panel)}
+.doc a{color:var(--acc)}.doc code{font-family:'JetBrains Mono',monospace;background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12px}
+.note{background:rgba(210,153,34,.1);border-left:3px solid var(--warn);padding:10px 14px;border-radius:6px;margin:14px 0}
+.good{background:rgba(63,185,80,.1);border-left:3px solid var(--ok);padding:10px 14px;border-radius:6px;margin:14px 0}
+.doc ol li,.doc ul li{margin:5px 0}
+pre{background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.5;max-height:560px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}.card b{display:block;font-size:20px}.card span{color:var(--mut);font-size:12px}
+#sweepOut{font-size:12px;line-height:1.5}
+@media (max-width:1100px){#sim{grid-template-columns:1fr;height:auto}#view{height:60vh}#controls,#results{border:none}}
+#ptabs{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px}#ptabs button{background:var(--panel2);border:1px solid var(--line);color:var(--mut);padding:4px 8px;border-radius:5px;font:inherit;font-size:12px;cursor:pointer}#ptabs button.on{color:var(--ink);border-color:var(--acc)}
+#drive{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,38px);gap:4px}#drive button{height:34px}
+#banner{display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(20,28,38,.92);border:1px solid var(--line);border-radius:8px;padding:8px 12px;gap:10px;align-items:center;max-width:80%}
+#chart{width:100%;height:100%}
+#hud{display:none}body.details #hud{display:block}
+details.calm summary{cursor:pointer;color:var(--mut);margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.verdict.bad{background:rgba(255,170,90,.10)!important;border-color:rgba(255,170,90,.35)!important}
+#fuel{position:absolute;right:10px;top:10px;width:210px;font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(10,14,20,.78);padding:8px 10px;border-radius:8px;pointer-events:none}
+#legend{display:none}
+@media(max-width:700px){header{flex-wrap:wrap;gap:8px 14px}nav{width:100%;overflow-x:auto}nav button{white-space:nowrap;padding:6px 9px;font-size:13px}#sim{display:flex;flex-direction:column}#center{order:-1}#view{height:52vh}#viewbtns{display:none}#timeline{flex-wrap:wrap}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
+<script src="sim-core.js"></script>
+</head>
+<body>
+<header><a href="../roadster.html" style="color:var(--mut);text-decoration:none;white-space:nowrap">← James</a><h1>Pneumatic <span>Roadster</span> v6</h1>
+<nav id="tabs"><button data-t="sim" class="on">3D simulator</button><button data-t="build">Build guide</button><button data-t="parts">Parts &amp; cost</button><button data-t="code">Firmware</button></nav></header>
+<section id="t-sim" class="tab on"><div id="sim">
+<div id="controls"><div id="ptabs"></div><div id="pbody"></div></div>
+<div id="center">
+ <div id="view"><div id="hud"></div><div id="fuel"></div>
+  <div id="banner"><span id="bannerTxt"></span><button class="b p" id="bForce">Try it anyway</button></div>
+  <div id="viewbtns"><label><input type="checkbox" id="vSkin" checked> foam skin</label><label><input type="checkbox" id="vSolid"> solid paint</label><label><input type="checkbox" id="vStress"> stress colours</label><label><input type="checkbox" id="vDetails"> details</label><label><input type="checkbox" id="vFollow" checked> follow car</label></div>
+  <div id="drive"><span></span><button class="b" id="bW">W</button><span></span><button class="b" id="bA">A</button><button class="b" id="bS">S</button><button class="b" id="bD">D</button></div>
+ </div>
+ <div id="timeline"><button class="b p" id="bGo">Trick (Space)</button><button class="b" id="bRun">Run trick from standstill</button><button class="b" id="bReset">Reset &amp; refill (R)</button>
+  <span style="color:var(--mut)">speed</span><select id="slow" style="width:auto"><option value="1" selected>1×</option><option value="0.25">¼×</option><option value="0.1">1/10×</option><option value="0.03">1/30×</option></select></div>
+ <div id="charts" style="display:none"><canvas id="chart"></canvas></div>
+</div>
+<div id="results"><h3>Result</h3><div id="verdict" class="verdict"></div><h3>Top view</h3><canvas id="map" style="width:100%;height:150px;background:#0b0f14;border-radius:8px;border:1px solid var(--line)"></canvas><details class="calm"><summary>Build details</summary><div id="mass"></div><h3>Fit check</h3><div id="fit"></div></details>
+ <div id="stressKey" style="display:none"><h3>Stress colours</h3><div class="hint"><span class="sw" style="background:#3fb950"></span>low <span class="sw" style="background:#ffd166"></span>half <span class="sw" style="background:#f85149"></span>at/over strength (tension, crushing or buckling)</div></div></div>
+</div></section>
+<section id="t-build" class="tab"><div class="doc" id="buildDoc"></div></section>
+<section id="t-parts" class="tab"><div class="doc" id="partsDoc"></div></section>
+<section id="t-code" class="tab"><div class="doc" id="codeDoc"></div></section>
+<script>
+// No 3D support in this browser: show the recorded roll instead of an empty box.
+(() => { const c = document.createElement("canvas"); let ok = false; try { ok = !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) {}
+  if (!ok) document.getElementById("view").innerHTML = '<video src="../img/roadster-roll.mp4" poster="../img/roadster-air.jpg" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover"></video><p style="position:absolute;left:0;right:0;bottom:0;margin:0;padding:10px 14px;background:rgba(11,15,20,.85)">This browser can\u2019t show 3D, so here\u2019s a recording. The simulator works in most phone and computer browsers.</p>'; })();
+</script>
+<script type="module" src="app.js"></script>
+</body></html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What’s up tonight — James</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Which planets are up over New York tonight, and when to look.">
+<meta property="og:title" content="What’s up tonight — James">
+<meta property="og:description" content="Which planets are up over New York tonight, and when to look.">
+<meta property="og:image" content="https://jetlaggedjames.github.io/james/card.jpg">
+<meta property="og:url" content="https://jetlaggedjames.github.io/james/sky.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=26">
+</head>
+<body>
+<script src="photos.js?v=26"></script>
+<script src="data.js?v=26"></script>
+<script src="projects.js?v=26"></script>
+<script src="site.js?v=26"></script>
+
+<main class="page">
+  <div class="head"><h1>What’s up tonight</h1><span class="meta" id="when"></span></div>
+  <div class="sky" id="sky" role="img" aria-label="The southern sky over New York at the chosen time"><pre aria-hidden="true"></pre><div class="tags"></div><b class="w e">east</b><b class="w s">south</b><b class="w x">west</b></div>
+  <div class="slide"><input type="range" id="t" aria-label="Time of night"><span id="tl"></span></div>
+  <div class="prose"><p>The sky over New York City, facing south. Drag to run the night forward. <span id="sun"></span></p></div>
+  <div class="drawer skylist" id="list"></div>
+  <p class="fine" id="none"></p>
+  <h2 class="sub">The Moon right now</h2>
+  <div class="moonbox"><canvas id="bigmoon" role="img" aria-label="The Moon as it looks right now"></canvas>
+    <div class="specs" id="mfacts"></div></div>
+  <p class="fine">Shown with north up, using NASA’s map of the Moon. My own close-up is <a href="photos.html?tag=moon">in the archive</a>.</p>
+  <p class="fine">Uranus and Neptune need a telescope. My own shots are on the <a href="planets.html">planets page</a>.</p>
+</main>
+
+<script src="ascii.js?v=26"></script>
+<script src="sig.js?v=26"></script>
+<script src="sky.js?v=26"></script>
+<script>
+  // sized-up Moon, and the next full and new Moons
+  addEventListener("moonready", () => {
+    const m = MOON.at(Date.now()), H = 3600000, big = document.getElementById("bigmoon"), day = t => new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "long", day: "numeric" });
+    MOON.draw(big, m, 260);
+    const next = goal => { let t = Date.now(), p = (MOON.at(t).e - goal + 540) % 360 - 180; for (let i = 0; i < 24 * 31; i++) { t += H; const q = (MOON.at(t).e - goal + 540) % 360 - 180; if (p < 0 && q >= 0 && q < 90) return t; p = q; } };
+    document.getElementById("mfacts").innerHTML = `<span>phase</span><b>${m.name[0].toUpperCase() + m.name.slice(1)}</b><span>lit</span><b>${Math.round(m.lit * 100)}%</b><span>next full</span><b>${day(next(180))}</b><span>next new</span><b>${day(next(0))}</b>`;
+    const c = document.createElement("canvas"); MOON.draw(c, m, 26).then(() => document.documentElement.style.setProperty("--moonimg", `url(${c.toDataURL()})`));
+  });
+</script>
+</body>
+</html>

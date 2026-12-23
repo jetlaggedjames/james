@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>James</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Rockets, launch photography, astrophotography and things I build.">
+<meta property="og:title" content="James">
+<meta property="og:description" content="Rockets, launch photography, astrophotography and things I build.">
+<meta property="og:image" content="https://jetlaggedjames.github.io/james/card.jpg">
+<meta property="og:url" content="https://jetlaggedjames.github.io/james/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=26">
+</head>
+<body>
+<script src="photos.js?v=26"></script>
+<script src="data.js?v=26"></script>
+<script src="site.js?v=26"></script>
+
+<main class="stage" id="stage">
+  <div class="hello" id="hello">
+    <h1><pre class="name" id="name" aria-label="James"></pre></h1>
+    <p data-words="home.tagline">I photograph launches, build rockets and shoot the night sky.</p>
+  </div>
+  <div class="artbox" id="box"><pre class="art" id="art" aria-hidden="true"></pre><canvas class="fire" id="fire" aria-hidden="true"></canvas></div>
+  <div class="hbar">
+    <a class="caption" id="cap" href="photos.html"></a>
+    <nav aria-label="Start here"><a href="best.html">best 12</a><a href="flight15.html">flight 15</a><a href="work.html">work with me</a></nav>
+  </div>
+</main>
+
+<script src="words.js?v=26"></script>
+<script src="ascii.js?v=26"></script>
+<script src="sig.js?v=26"></script>
+<script>
+  const $ = id => document.getElementById(id), box = $("box"), cap = $("cap"), name = $("name"), fire = $("fire");
+  const art = new AsciiArt($("art"), { cols: 260, minFont: 4 });
+  let i = 0, timer = 0, run = 0;
+
+  // the name signs itself once per visit, then lights up; coming back home just shows it
+  const firstVisit = (() => { try { const s = sessionStorage.getItem("signed"); sessionStorage.setItem("signed", "1"); return !s; } catch (e) { return true; } })();
+  const nameWidth = () => Math.min(400, innerWidth * 0.6);
+  const glow = shine($("stage"), name, 150);
+  const signed = drawSignature(name, nameWidth(), firstVisit).then(() => { if (firstVisit) glow.pulse(); });
+  name.addEventListener("pointerenter", glow.on); name.addEventListener("pointerleave", glow.off);
+
+  // ---- engine plume, measured from James's own photo of the landing burn: a tight, straight-sided jet,
+  // peach where it leaves the engines, white-violet through the middle, pink where it burns out ----
+  let burn = 0;
+  const noFire = () => { clearInterval(burn); fire.width = fire.height = 0; };
+  function plume(p) {
+    noFire(); const f = PLUMES[p.src]; if (!f) return;
+    const pre = $("art"), F = art.fs, A = F * 0.6, d = Math.min(3, devicePixelRatio || 1), at = (u, v) => { const [c, r] = art.cell(u, v); return [c * A, r * F]; };
+    const [x0, y0] = at(f[0], f[1]), [x1, y1] = at(f[2], f[3]), half = Math.max(A * 1.6, at(f[0] + f[4], f[1])[0] - x0), len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len;
+    const L0 = Math.floor((Math.min(x0, x1) - half * 3) / A) * A, T0 = Math.floor(y0 / F) * F, C = Math.ceil((Math.abs(x1 - x0) + half * 6 + len * .12) / A), R = Math.ceil((y1 - y0) * 1.22 / F) + 1, x = fire.getContext("2d");
+    fire.width = C * A * d; fire.height = R * F * d; fire.style.width = C * A + "px"; fire.style.height = R * F + "px";
+    x.scale(d, d); x.font = `700 ${F}px "IBM Plex Mono",monospace`; x.textBaseline = "top";
+    const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
+    // colors along the jet [position, core, edge]; white can't show on paper, so there the violet does the work
+    const K = (dark ? [[0, "255,226,206", "255,170,130"], [.2, "255,240,236", "240,176,190"], [.34, "244,240,255", "190,176,255"], [.68, "240,232,255", "196,170,250"], [.86, "255,226,236", "240,160,196"], [1, "255,204,190", "236,150,140"]]
+      : [[0, "238,140,96", "232,120,84"], [.18, "232,146,140", "222,122,128"], [.34, "134,120,232", "168,136,224"], [.68, "142,122,230", "184,134,216"], [.86, "206,128,190", "220,136,176"], [1, "232,142,128", "236,160,146"]]).map(([t, a, b]) => [t, a.split(",").map(Number), b.split(",").map(Number)]);
+    const tint = (t, e) => { let i = 0; while (i < K.length - 2 && K[i + 1][0] < t) i++; const [a, b] = [K[i], K[i + 1]], k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))); return [0, 1, 2].map(n => { const c = a[1][n] + (b[1][n] - a[1][n]) * k, g = a[2][n] + (b[2][n] - a[2][n]) * k; return c + (g - c) * e | 0; }).join(","); };
+    const G = " .:-=+*x#%@", born = performance.now();
+    // each character types itself in on the same schedule as the picture around it (see roll() in ascii.js)
+    const wait = Float32Array.from({ length: C * R }, (_, i) => motionOK() ? (L0 / A + i % C) / art.cols * 700 + Math.random() * 400 : -1e4);
+    const draw = () => {
+      const ms = performance.now() - born, now = performance.now() / 1000, reach = 1 + .025 * Math.sin(now * 31) + .02 * Math.sin(now * 47); x.clearRect(0, 0, C * A, R * F);
+      fire.style.left = Math.round((pre.offsetLeft + L0) * d) / d + "px"; fire.style.top = Math.round((pre.offsetTop + T0) * d) / d + "px";   // stays pinned to the picture
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        const X = L0 + (c + .5) * A - x0, Y = T0 + (r + .5) * F - y0, t = (X * ux + Y * uy) / len / reach, side = X * uy - Y * ux; if (t < 0) continue;
+        const up = Math.min(1, (ms - wait[r * C + c]) / 380); if (up <= 0) continue;
+        if (t > 1) { if (t < 1.2 && Math.abs(side) < half * 1.3 && Math.random() < .13 * (1.2 - t) / .2) { x.globalAlpha = .5; x.fillStyle = `rgb(${tint(1, 1)})`; x.fillText(".", c * A, r * F); } continue; }
+        const w = half * (.86 + .14 * Math.min(1, t * 6)) * (t > .8 ? 1 - ((t - .8) / .2) ** 2 * .62 : 1), e = Math.abs(side) / w; if (e > 1) continue;
+        // shock cells stand still, gas streaks race down through them
+        const cell = .5 + .5 * Math.cos(t * 6.283 * 5.5), streak = .5 + .5 * Math.sin(t * 34 - now * 38 + side * 1.7 / A);
+        const v = (1 - .42 * e * e) * (.7 + .2 * cell * (1 - t) + .16 * streak) * (t > .72 ? 1 - (t - .72) / .28 * .6 : 1) - Math.random() * .1, g = v * up;
+        x.globalAlpha = Math.max(.25, Math.min(1, g * 1.15)); x.fillStyle = `rgb(${tint(t, e)})`; x.fillText(G[Math.max(1, Math.min(10, g * 11 | 0))], c * A, r * F);
+      }
+      x.globalAlpha = 1;
+    };
+    draw(); if (motionOK()) burn = setInterval(draw, 45);
+  }
+
+  const fit = () => art.size(box.clientWidth, box.clientHeight);
+  async function go(n) {
+    clearTimeout(timer); const mine = ++run;
+    i = (n + HOME.length) % HOME.length; const p = HOME[i];
+    preloadArt(HOME[(i + 1) % HOME.length]);                 // next item is ready before it's needed
+    const shown = await art.show(p, () => {                  // the label changes together with the picture, never before it
+      noFire(); queueMicrotask(() => mine === run && plume(p));   // lights up along with the picture
+      cap.innerHTML = `<b>${p.no}</b> · ${p.name}`; cap.href = `photos.html?p=${p.src.split("/").pop().replace(/\.\w+$/, "")}`;
+    });
+    if (mine !== run) return;                                // a newer click took over
+    if (shown === false) return go(i + 1);                   // couldn't load: move on
+    if (p.type === "video" && art.ended) art.ended.then(() => { if (mine === run) go(i + 1); });
+    else timer = setTimeout(() => go(i + 1), PLUMES[p.src] ? 9000 : 6500);
+  }
+  fit(); setTimeout(() => go(0), firstVisit ? 350 : 0);
+
+  $("art").onclick = () => go(i + 1);
+  // move across the art to stir it
+  box.addEventListener("pointermove", e => { const r = box.getBoundingClientRect(); art.poke(e.clientX - r.left, e.clientY - r.top); });
+  addEventListener("keydown", e => { if (e.target.closest("input,textarea")) return; if (e.key === "ArrowRight") go(i + 1); if (e.key === "ArrowLeft") go(i - 1); });
+  let rt, w = innerWidth, h = innerHeight; addEventListener("resize", () => {
+    if (innerWidth === w && Math.abs(innerHeight - h) < 120) return;   // phone address bars come and go; don't restart for that
+    w = innerWidth; h = innerHeight; clearTimeout(rt); rt = setTimeout(() => { signed.then(() => drawSignature(name, nameWidth(), false)); fit(); go(i); }, 200);
+  });
+</script>
+</body>
+</html>

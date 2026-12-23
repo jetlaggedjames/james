@@ -1,0 +1,230 @@
+// roadster.ino — ESP32 firmware for the pneumatic Roadster, v4 (post-landing anti-rollover, pressure-aware plan).
+// Board: "ESP32 Dev Module" (Arduino-ESP32 core 3.x). Built-in libraries only (Wire, BLE, Preferences).
+// Flight logic is in controller.h, checked millisecond-by-millisecond against the 3D simulator.
+// No onboard compressor in v3: fill the bottle with a bike pump through the Schrader valve.
+//
+// Phone: a BLE UART app ("Bluefruit Connect" on iOS, "Serial Bluetooth Terminal" on Android) → device "Roadster".
+//   D <thr> <str>     drive -100..100 / steer -100..100 (send ~10×/s; stops if nothing arrives for 0.5 s)
+//   ARM <trick>       hop | boost | roll-right | roll-left | double-roll | backflip | frontflip | diag | wheelie | twowheel
+//   GO                fire the armed trick NOW (works while driving — the trigger button)
+//   LAUNCH            3-second countdown, then GO (from standstill)
+//   STOP              disarm, all valves shut, motors off (also on BLE disconnect)
+//   FORCE ON|OFF      skip the "not enough air" abort and mid-air bail-out (to see what goes wrong — expect crashes)
+//   BURN ON|OFF       landing deceleration burn
+//   CAL               re-zero the gyro (car still)
+//   CALAXIS           bench test for the ARMED trick: car on the jig for that axis, fires the spin jets 60 ms
+//   SETA <rad/s^2>    set the armed trick's 90-psi angular acceleration by hand (simulator shows the value)
+//   T                 telemetry
+//   TEST K|0|1|2|3 <ms>  fire one valve (bench only, must be ARMED)
+
+#include <Wire.h>
+#include <Preferences.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLE2902.h>
+#include "controller.h"
+
+// ---------------- pins (each valve coil on its own TB6612 channel: INx = pin, other IN to GND, PWMx + STBY high) -------
+const int PIN_KICK = 25;
+const int PIN_JET[4] = {26, 27, 16, 17};
+const int PIN_AIN1 = 32, PIN_AIN2 = 33, PIN_PWMA = 14, PIN_STBY = 4, PIN_SERVO = 13;
+const int PIN_PRESSURE = 34, PIN_VBAT = 35;            // ADC1 only
+const int MPU_ADDR = 0x68;
+const float P_V0 = 0.5f * 0.6667f, P_V1 = 4.5f * 0.6667f, P_MAX = 150.0f;  // transducer through a 10k/20k divider
+const float VBAT_DIV = (100.0f + 22.0f) / 22.0f;
+
+// ---------------- your car (copy these from the simulator's Firmware tab / results panel) ----------------
+// Jet layout: torque arm per jet = (-z, x) of the nozzle measured from the CoM in metres (z right, x forward).
+// Default: "2 valves per side, ganged" — group 0 = LEFT (pushes the left side up → rolls right), group 1 = RIGHT.
+const int N_JETS = 2;
+const float JET_ARM[4][2] = {{0.110f, 0.0f}, {-0.110f, 0.0f}, {0, 0}, {0, 0}};
+const float CAR_MASS = 1.97f, I_ROLL = 0.0114f, I_PITCH = 0.035f;   // kg, kg·m² (weigh yours)
+const float MAX_PSI_SAFE = 130.0f;
+const float TANK_LITERS = 2.0f;                                     // total bottle volume (4.0 for two 2 L bottles)                                  // refuse to arm above this
+
+const char* TRICK_NAMES[] = {"hop", "boost", "roll-right", "roll-left", "double-roll", "backflip", "frontflip", "diag", "wheelie", "twowheel"};
+
+FlightController fc;
+Preferences prefs;
+float gyroBiasX = 0, gyroBiasZ = 0, alpha90[NTRICKS];
+volatile bool bleConnected = false;
+String rxLine; volatile bool rxReady = false;
+BLECharacteristic* txChar;
+uint32_t armedAt = 0, launchAt = 0, lastTelem = 0, lastDrive = 0;
+bool countdown = false;
+int armedTrick = -1;
+
+struct LogRow { int16_t gx100, gz100, psi10; uint8_t phase, outs; };
+LogRow logBuf[2600]; int logN = 0;
+
+#define NUS_SVC "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
+#define NUS_RX  "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
+#define NUS_TX  "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
+void safeAll();
+class SrvCb : public BLEServerCallbacks {
+  void onConnect(BLEServer*) override { bleConnected = true; }
+  void onDisconnect(BLEServer* s) override { bleConnected = false; safeAll(); s->startAdvertising(); }
+};
+class RxCb : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic* c) override { String v = c->getValue(); v.trim(); if (v.length()) { rxLine = v; rxReady = true; } }
+};
+void say(const String& s) { Serial.println(s); if (bleConnected) { txChar->setValue((s + "\n").c_str()); txChar->notify(); } }
+
+// ---------------- hardware ----------------
+void setValves() {
+  digitalWrite(PIN_KICK, fc.K);
+  for (int i = 0; i < 4; i++) digitalWrite(PIN_JET[i], i < N_JETS && fc.J[i]);
+}
+void drive(int thr, int str) {
+  thr = constrain(thr, -100, 100); str = constrain(str, -100, 100);
+  digitalWrite(PIN_AIN1, thr > 0); digitalWrite(PIN_AIN2, thr < 0);
+  ledcWrite(PIN_PWMA, abs(thr) * 255 / 100);
+  ledcWrite(PIN_SERVO, (uint32_t)(1500 + str * 4) * 65535 / 20000);
+}
+void safeAll() { fc.disarm(); setValves(); countdown = false; armedTrick = -1; drive(0, 0); }
+float readPsi() { float v = analogReadMilliVolts(PIN_PRESSURE) / 1000.0f; return constrain((v - P_V0) / (P_V1 - P_V0) * P_MAX, 0.0f, P_MAX); }
+float readVbat() { return analogReadMilliVolts(PIN_VBAT) / 1000.0f * VBAT_DIV; }
+void mpuWrite(uint8_t r, uint8_t v) { Wire.beginTransmission(MPU_ADDR); Wire.write(r); Wire.write(v); Wire.endTransmission(); }
+// IMU flat, chip X arrow to the FRONT. Body: x fwd, y up, z right. MPU: X fwd, Y left, Z up.
+const float ROLL_SIGN = 1.0f, PITCH_SIGN = 1.0f;   // flip if CAL check shows a direction backwards
+void readImu(float& gx, float& gz, float& az, float& amag) {
+  Wire.beginTransmission(MPU_ADDR); Wire.write(0x3B); Wire.endTransmission(false);
+  Wire.requestFrom(MPU_ADDR, 14);
+  int16_t r[7]; for (int i = 0; i < 7; i++) r[i] = (Wire.read() << 8) | Wire.read();
+  const float A = 9.81f / 2048.0f, Gs = (2000.0f / 32768.0f) * 0.0174533f;   // ±16 g, ±2000 °/s
+  float ax = r[0] * A, ay = r[1] * A; az = r[2] * A;
+  amag = sqrtf(ax * ax + ay * ay + az * az);
+  gx = ROLL_SIGN * r[4] * Gs - gyroBiasX;
+  gz = PITCH_SIGN * -r[5] * Gs - gyroBiasZ;
+}
+void calibrate() {
+  float sx = 0, sz = 0, a, m, gx, gz; gyroBiasX = gyroBiasZ = 0;
+  for (int i = 0; i < 500; i++) { readImu(gx, gz, a, m); sx += gx; sz += gz; delay(2); }
+  gyroBiasX = sx / 500; gyroBiasZ = sz / 500; say("CAL ok");
+}
+int parseTrick(String s) { s.toLowerCase(); s.trim(); for (int i = 0; i < NTRICKS; i++) if (s == TRICK_NAMES[i]) return i; return -1; }
+bool trickPossible(int t) {   // can this jet layout make torque about the trick's axis?
+  const TrickDef& d = TRICKS[t]; if (d.kind == Kind::HOP) return true;
+  float ax = d.kind == Kind::GROUND ? (d.tx != 0 ? 1 : 0) : d.ax, ay = d.kind == Kind::GROUND ? (d.ty != 0 ? 1 : 0) : d.ay;
+  for (int i = 0; i < N_JETS; i++) if (JET_ARM[i][0] * ax + JET_ARM[i][1] * ay > 0.01f) return true;
+  return false;
+}
+void goNow() {
+  logN = 0; countdown = false;
+  if (fc.launch()) { setValves(); say("GO " + String(TRICK_NAMES[armedTrick])); }
+}
+
+// ---------------- commands ----------------
+void handle(String c) {
+  String u = c; u.toUpperCase();
+  float psi = readPsi(), gx, gz, az, am; readImu(gx, gz, az, am);
+  if (u == "STOP") { safeAll(); say("SAFE"); }
+  else if (u == "CAL") calibrate();
+  else if (u == "T") say("P=" + String(psi, 1) + " V=" + String(readVbat(), 2) + " PH=" + FlightController::phaseName(fc.phase) + " force=" + String(fc.p.force) + " burn=" + String(fc.p.landingBurn));
+  else if (u.startsWith("FORCE ")) { fc.p.force = u.endsWith("ON"); say(fc.p.force ? "FORCE ON — safety abort disabled" : "FORCE OFF"); }
+  else if (u.startsWith("BURN ")) { fc.p.landingBurn = u.endsWith("ON"); say(String("BURN ") + (fc.p.landingBurn ? "ON" : "OFF")); }
+  else if (u.startsWith("ARM")) {
+    int t = parseTrick(c.substring(3));
+    if (t < 0) { say("REFUSED: unknown trick"); return; }
+    if (!trickPossible(t)) { say("REFUSED: this jet layout can't push about that axis (needs 4-corner or side+front/back jets)"); return; }
+    if (TRICKS[t].kind == Kind::ROT && alpha90[t] <= 0) { say("REFUSED: run CALAXIS or SETA for this trick first"); return; }
+    if (psi > MAX_PSI_SAFE) { say("REFUSED: over " + String(MAX_PSI_SAFE, 0) + " psi — let some air out"); return; }
+    if (psi < 50) { say("REFUSED: only " + String(psi, 0) + " psi"); return; }
+    if (az < 8.0f) { say("REFUSED: car not upright"); return; }
+    if (fc.arm(t, alpha90[t])) { armedTrick = t; armedAt = millis(); say("ARMED " + String(TRICK_NAMES[t]) + " at " + String(psi, 0) + " psi — press GO (or LAUNCH)"); }
+  }
+  else if (u == "GO") { if (fc.phase != Phase::ARMED) say("REFUSED: not armed"); else goNow(); }
+  else if (u == "LAUNCH") { if (fc.phase != Phase::ARMED) say("REFUSED: not armed"); else { drive(0, 0); countdown = true; launchAt = millis() + 3000; say("LAUNCH in 3..."); } }
+  else if (u.startsWith("D ")) {
+    bool flying = fc.phase != Phase::IDLE && fc.phase != Phase::ARMED && fc.phase != Phase::LANDED && fc.phase != Phase::DONE;
+    if (!flying) { int sp = u.indexOf(' ', 2); drive(u.substring(2, sp).toInt(), u.substring(sp + 1).toInt()); lastDrive = millis(); }
+  }
+  else if (u.startsWith("SETA ")) {
+    if (armedTrick < 0) { say("ARM the trick first"); return; }
+    alpha90[armedTrick] = u.substring(5).toFloat(); fc.prior = alpha90[armedTrick];
+    prefs.putFloat(("a" + String(armedTrick)).c_str(), alpha90[armedTrick]); say("alpha90=" + String(alpha90[armedTrick], 1));
+  }
+  else if (u == "CALAXIS") {
+    // Car on a jig that lets it rotate only about the armed trick's axis, through the CoM.
+    if (armedTrick < 0 || TRICKS[armedTrick].kind != Kind::ROT) { say("ARM a roll/flip first"); return; }
+    if (psi < 60) { say("REFUSED: pump to 90+ psi first"); return; }
+    const TrickDef& d = TRICKS[armedTrick];
+    float l = sqrtf(d.ax * d.ax + d.ay * d.ay), ux = d.ax / l, uy = d.ay / l;
+    float w0 = ux * gx + uy * gz; uint32_t t0 = micros(), tOn = 0; float wNow = w0;
+    for (int i = 0; i < N_JETS; i++) { float tl = sqrtf(JET_ARM[i][0] * JET_ARM[i][0] + JET_ARM[i][1] * JET_ARM[i][1]); digitalWrite(PIN_JET[i], tl > 0 && (JET_ARM[i][0] * ux + JET_ARM[i][1] * uy) / tl > 0.35f); }
+    while (micros() - t0 < 60000) { readImu(gx, gz, az, am); wNow = ux * gx + uy * gz; if (!tOn && wNow - w0 > 0.3f) tOn = micros(); }
+    for (int i = 0; i < 4; i++) digitalWrite(PIN_JET[i], LOW);
+    float dtOn = tOn ? (micros() - tOn) / 1e6f : 0.045f;
+    float a = (wNow - w0 - 0.3f) / dtOn;
+    float scale = (90.0f - 42.0f) / fmaxf(psi - 42.0f, 2.0f);   // same thrust law as the controller
+    alpha90[armedTrick] = a * scale; fc.prior = alpha90[armedTrick];
+    prefs.putFloat(("a" + String(armedTrick)).c_str(), alpha90[armedTrick]);
+    say("CALAXIS alpha@90psi=" + String(alpha90[armedTrick], 1) + " rad/s^2, valve lag " + String(tOn ? (tOn - t0) / 1000.0f : -1, 1) + " ms");
+  }
+  else if (u.startsWith("TEST ") && fc.phase == Phase::ARMED) {
+    char w = u.charAt(5); int ms = constrain(u.substring(7).toInt(), 1, 500);
+    int pin = w == 'K' ? PIN_KICK : PIN_JET[constrain(w - '0', 0, 3)];
+    digitalWrite(pin, HIGH); delay(ms); digitalWrite(pin, LOW); say("TEST done");
+  }
+  else say("? " + c);
+}
+
+void afterFlight() {
+  float v = fmaxf(fc.vEst, 0.5f);
+  float dz = I_ROLL * fc.gxLift / (CAR_MASS * v) * 1000, dx = I_PITCH * fc.gzLift / (CAR_MASS * v) * 1000;
+  say(String(fc.phase == Phase::DONE ? "DONE" : "LANDED") + ". kick-induced roll " + String(fc.gxLift, 2) + " rad/s, pitch " + String(fc.gzLift, 2) + " rad/s");
+  if (fabsf(dz) > 0.7f || fabsf(dx) > 0.7f)
+    say("TRIM: CoM ~" + String(fabsf(dz), 1) + " mm " + (dz > 0 ? "left" : "right") + ", ~" + String(fabsf(dx), 1) + " mm " + (dx > 0 ? "behind" : "ahead of") + " the kick foot. Move ballast the other way.");
+  if (fc.why == Why::NOT_ENOUGH_AIR) say("Skipped: predicted " + String(fc.tAirPred, 2) + " s of air, needed " + String(fc.needPred, 2) + " s. Pump higher, lighten the car, or FORCE ON to see why.");
+  if (fc.why == Why::JETS_WEAK) say("Rolled back mid-air: jets weaker than calibrated (re-run CALAXIS)");
+  if (fc.why == Why::NO_LIFTOFF) say("No lift-off detected: check the kick valve and cylinder");
+  say("LOG gx,gz,psi,phase,valves");
+  for (int i = 0; i < logN; i += 10) { LogRow& r = logBuf[i]; say(String(r.gx100 / 100.0f, 2) + "," + String(r.gz100 / 100.0f, 2) + "," + String(r.psi10 / 10.0f, 1) + "," + FlightController::phaseName((Phase)r.phase) + "," + String(r.outs, BIN)); delay(4); }
+  say("LOG end wT=" + String(fc.wT, 2) + " alphaMeas=" + String(fc.alphaMeas, 1));
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_KICK, OUTPUT); digitalWrite(PIN_KICK, LOW);
+  for (int i = 0; i < 4; i++) { pinMode(PIN_JET[i], OUTPUT); digitalWrite(PIN_JET[i], LOW); }
+  for (int p : {PIN_AIN1, PIN_AIN2, PIN_STBY}) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
+  digitalWrite(PIN_STBY, HIGH);
+  ledcAttach(PIN_PWMA, 20000, 8); ledcAttach(PIN_SERVO, 50, 16);
+  analogSetPinAttenuation(PIN_PRESSURE, ADC_11db); analogSetPinAttenuation(PIN_VBAT, ADC_11db);
+  Wire.begin(21, 22, 400000);
+  mpuWrite(0x6B, 0x00); mpuWrite(0x1A, 0x02); mpuWrite(0x1B, 0x18); mpuWrite(0x1C, 0x18);
+  delay(100); calibrate(); drive(0, 0);
+  prefs.begin("roadster", false);
+  for (int i = 0; i < NTRICKS; i++) alpha90[i] = prefs.getFloat(("a" + String(i)).c_str(), 0);
+  fc.p.nJets = N_JETS; fc.p.tauEst = 1.4f * TANK_LITERS / 2.0f;
+  for (int i = 0; i < 4; i++) { fc.p.jt[i][0] = JET_ARM[i][0]; fc.p.jt[i][1] = JET_ARM[i][1]; }
+  BLEDevice::init("Roadster");
+  BLEServer* srv = BLEDevice::createServer(); srv->setCallbacks(new SrvCb());
+  BLEService* svc = srv->createService(NUS_SVC);
+  txChar = svc->createCharacteristic(NUS_TX, BLECharacteristic::PROPERTY_NOTIFY); txChar->addDescriptor(new BLE2902());
+  BLECharacteristic* rx = svc->createCharacteristic(NUS_RX, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
+  rx->setCallbacks(new RxCb()); svc->start(); srv->getAdvertising()->addServiceUUID(NUS_SVC); srv->startAdvertising();
+  say("Roadster v4 ready");
+}
+
+void loop() {
+  static uint32_t next = micros();
+  if (rxReady) { rxReady = false; handle(rxLine); }
+  if (Serial.available()) handle(Serial.readStringUntil('\n'));
+  bool flying = fc.phase != Phase::IDLE && fc.phase != Phase::ARMED && fc.phase != Phase::LANDED && fc.phase != Phase::DONE;
+  if (flying) {
+    while ((int32_t)(micros() - next) < 0) {}
+    next += 1000;
+    float gx, gz, az, am; readImu(gx, gz, az, am); float psi = readPsi();
+    fc.step(gx, gz, az, am, psi);
+    setValves();
+    if (logN < 2600) logBuf[logN++] = {(int16_t)(gx * 100), (int16_t)(gz * 100), (int16_t)(psi * 10), (uint8_t)fc.phase,
+                                       (uint8_t)(fc.K << 4 | fc.J[0] << 3 | fc.J[1] << 2 | fc.J[2] << 1 | fc.J[3])};
+    if (fc.phase == Phase::LANDED || fc.phase == Phase::DONE) { setValves(); afterFlight(); armedTrick = -1; }
+    return;
+  }
+  if (fc.phase == Phase::ARMED && !countdown && millis() - armedAt > 20000) { safeAll(); say("auto-disarmed"); }
+  if (countdown && (int32_t)(millis() - launchAt) >= 0) { next = micros(); goNow(); }
+  if (lastDrive && millis() - lastDrive > 500) { drive(0, 0); lastDrive = 0; }   // dead-man: no D command → stop
+  if (millis() - lastTelem > 500) { lastTelem = millis(); say("P=" + String(readPsi(), 1) + " V=" + String(readVbat(), 2) + " PH=" + FlightController::phaseName(fc.phase)); }
+}

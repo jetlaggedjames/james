@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gear — James</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="What I shoot and build with.">
+<meta property="og:title" content="Gear — James">
+<meta property="og:description" content="What I shoot and build with.">
+<meta property="og:image" content="https://jetlaggedjames.github.io/james/card.jpg">
+<meta property="og:url" content="https://jetlaggedjames.github.io/james/gear.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=26">
+</head>
+<body>
+<script src="photos.js?v=26"></script>
+<script src="data.js?v=26"></script>
+<script src="site.js?v=26"></script>
+
+<main class="page">
+  <div class="head"><h1>Gear</h1><span class="meta"><span id="cnt"></span> items · drawer GER</span></div>
+  <div class="prose" data-words="gear.story"></div>
+  <div id="gear"></div>
+</main>
+
+<script src="words.js?v=26"></script>
+<script src="gear-art.js?v=26"></script>
+<script src="gear.js?v=26"></script>
+<script src="media.js?v=26"></script>
+<script src="ascii.js?v=26"></script>
+<script src="sig.js?v=26"></script>
+<script>
+  const all = GEAR.flatMap(s => s.items), root = document.getElementById("gear"), HUE = ["flame", "blue-2", "pink", "gold"];
+  const uses = x => (x.cam || x.lens) ? PHOTOS.filter(p => x.cam ? x.cam.test(p.camera || "") : x.lens.test(p.lens || "")).length : 0;
+
+  root.innerHTML = GEAR.map((s, i) => `<h2 class="sub">${s.sec}</h2>` + (s.soft
+    ? `<div class="soft">${s.items.map(x => { const t = `<b>${x.t}${x.url ? " ↗" : ""}</b><span>${x.d}</span>`; return x.url ? `<a id="${x.no}" href="${x.url}" target="_blank" rel="noopener">${t}</a>` : `<div id="${x.no}">${t}</div>`; }).join("")}</div>`
+    : `<div class="kit" style="--hue:var(--${HUE[i % 4]})">${s.items.map(x => { const n = uses(x); return `<button type="button" class="gcard" id="${x.no}" aria-expanded="false"><span class="gart"><canvas data-art="${x.art}" aria-hidden="true"></canvas></span><span class="gt">${x.t}</span><span class="gd">${x.d}</span>${n ? `<span class="gn">${n} photo${n > 1 ? "s" : ""}</span>` : x.films && x.films.length ? `<span class="gn">${x.films.length} video${x.films.length > 1 ? "s" : ""}</span>` : ""}</button>`; }).join("")}</div>`)).join("");
+  odometer(document.getElementById("cnt"), all.length, 4);
+
+  // drawings type themselves in as they scroll into view
+  (document.fonts ? document.fonts.load('700 10px "IBM Plex Mono"').catch(() => {}) : Promise.resolve()).then(() => {
+    const D = [...document.querySelectorAll("canvas[data-art]")].map(cv => ({ cv, d: gearDrawing(cv, cv.dataset.art), on: false }));
+    const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const o = D.find(o => o.cv === e.target); o.on = true; o.d.show(); io.unobserve(o.cv); }), { threshold: .15 });
+    const all = () => D.forEach(o => o.on && o.d.redraw());
+    D.forEach(o => { io.observe(o.cv); o.cv.closest(".gcard").addEventListener("pointerenter", e => e.pointerType === "mouse" && o.on && o.d.ripple()); });
+    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(all, 150); });
+    new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", all);
+  });
+
+  // tap a card: it opens underneath, with specs and what was made with it
+  let open = null;
+  function toggle(card, stay) {
+    const was = open; if (open) { open.card.setAttribute("aria-expanded", "false"); open.box.remove(); open = null; }
+    if (was && was.card === card && !stay) return;
+    const x = all.find(x => x.no === card.id), n = uses(x), box = document.createElement("div");
+    box.className = "gopen";
+    const films = (x.films || []).length ? `<div class="gshots films3">${x.films.map(([f, c]) => `<a class="big" href="img/${f}.mp4" data-sound="1"><video data-src="img/s/${f}.mp4" poster="img/s/${f}.jpg" muted loop playsinline preload="none"></video><span>${c}</span></a>`).join("")}</div>` : "";
+    box.innerHTML = `<div class="gin"><div class="gspec"><h3>${x.t}</h3><dl>${(x.specs || []).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>${x.href ? `<p><a href="${x.href}">More about it →</a></p>` : ""}</div>` +
+      films + (x.shots ? `<div class="gshots">${x.shots.map(([s, c, h]) => `<a href="${h}"><img src="${s}" alt="" loading="lazy"><span>${c}</span></a>`).join("")}</div>` : "") + `</div>`;
+    // goes after the last card on the same line
+    const line = [...card.parentNode.querySelectorAll(".gcard")].filter(c => Math.abs(c.offsetTop - card.offsetTop) < 4);
+    line[line.length - 1].after(box); loopVideos(box);
+    box.style.setProperty("--x", card.offsetLeft + card.offsetWidth / 2 - box.offsetLeft + "px");
+    card.setAttribute("aria-expanded", "true"); open = { card, box };
+    if (motionOK()) box.animate([{ height: 0, opacity: 0.4 }, { height: box.offsetHeight + "px", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+    setTimeout(() => { const b = box.getBoundingClientRect(); if (b.bottom > innerHeight) scrollBy({ top: Math.min(b.bottom - innerHeight + 16, card.getBoundingClientRect().top - 12), behavior: motionOK() ? "smooth" : "auto" }); }, 60);
+  }
+  root.addEventListener("click", e => { const c = e.target.closest(".gcard"); if (c) toggle(c); });
+
+  // links straight to one item (from search and other pages)
+  function jump() {
+    const el = location.hash && document.getElementById(location.hash.slice(1)); if (!el) return;
+    if (el.classList.contains("gcard")) toggle(el, true);
+    el.scrollIntoView({ block: "center", behavior: motionOK() ? "smooth" : "auto" });
+  }
+  addEventListener("hashchange", jump);
+  if (location.hash) requestAnimationFrame(jump);
+</script>
+</body>
+</html>

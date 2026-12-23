@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thrust-vector rocket — James</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="A model rocket that steers by swinging its motor, with a home-built flight computer.">
+<meta property="og:title" content="Thrust-vector rocket — James">
+<meta property="og:description" content="A model rocket that steers by swinging its motor, with a home-built flight computer.">
+<meta property="og:image" content="https://jetlaggedjames.github.io/james/img/tvc-teensy.jpg">
+<meta property="og:url" content="https://jetlaggedjames.github.io/james/tvc.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=26">
+</head>
+<body>
+<script src="photos.js?v=26"></script>
+<script src="data.js?v=26"></script>
+<script src="projects.js?v=26"></script>
+<script src="site.js?v=26"></script>
+
+<main class="page">
+  <div class="head"><h1>Thrust-vector rocket</h1><span class="meta">project PRJ-0006 · <a href="drawer.html?d=projects&s=rocketry">rocketry</a></span></div>
+  <figure class="hero tvc"><svg id="tvc" viewBox="0 0 900 620" role="img" aria-label="A rocket balancing on its motor. The motor swings up to 8 degrees to keep it upright.">
+    <defs><clipPath id="zc"><circle cx="664" cy="290" r="196"/></clipPath></defs>
+    <path class="up" d="M300 24V596"/>
+    <g class="rk">
+      <g class="mo" data-at="300 446"><path class="pl" data-y="486.9" d="M294.4 486.9Q291.9 508.0 300 563.8Q308.1 508.0 305.6 486.9Z"/><path class="pl in" data-y="486.9" d="M296.9 486.9Q296.3 501.8 300 525.4Q303.7 501.8 303.1 486.9Z"/><rect class="can" x="291.3" y="424.9" width="17.4" height="54.6" rx="1.2"/><path class="noz" d="M295.7 479.5h8.7l2.5 8.7h-13.6Z"/></g>
+      <path class="hull" d="M300 40C318 72 327 104 327 142V470H273V142C273 104 282 72 300 40Z"/>
+      <path class="seam" d="M273 142H327M273 236H327M273 392H327"/>
+      <path class="band" d="M273 252H327V262H273Z"/>
+      <text transform="translate(306 380) rotate(-90)">JAMES</text>
+    </g>
+    <path class="lead" d="M336 446L474 250M336 470L480 356"/>
+    <circle class="lens" cx="664" cy="290" r="196"/>
+    <g clip-path="url(#zc)">
+      <path class="tube" d="M560 80V372M768 80V372"/><path class="shade" d="M568 80V372M760 80V372"/>
+      <rect class="plate" x="562" y="222" width="54" height="12"/><rect class="plate" x="712" y="222" width="54" height="12"/>
+      <path class="cup" d="M618 214A47 47 0 0 0 622 252M710 214A47 47 0 0 1 706 252"/>
+      <rect class="servo" x="572" y="246" width="30" height="58" rx="3"/>
+      <g class="mo" data-at="664 232"><path class="pl" data-y="357.4" d="M646.9 357.4Q639.3 422.0 664 593.0Q688.7 422.0 681.1 357.4Z"/><path class="pl in" data-y="357.4" d="M654.5 357.4Q652.6 403.0 664 475.2Q675.4 403.0 673.5 357.4Z"/><rect class="can" x="637.4" y="167.4" width="53.2" height="167.2" rx="3.8"/><path class="noz" d="M650.7 334.6h26.6l7.6 26.6h-41.8Z"/><circle class="dome" cx="664" cy="232" r="39.9"/><path class="rod" d="M637.4 300.4H595.6"/></g>
+    </g>
+    <circle class="rim" cx="664" cy="290" r="196"/>
+  </svg>
+  <div class="tvcbar"><button type="button" data-push="-1" aria-label="Push the rocket left">← push</button><p id="tvcsay" aria-live="off"><span>rocket leans <b>0.0°</b></span><span>motor swings <b>0.0°</b></span></p><button type="button" data-push="1" aria-label="Push the rocket right">push →</button></div></figure>
+  <div class="prose" data-words="tvc.story"><p>A model rocket that steers by swinging its motor instead of relying on fins, run by a flight computer I’m building. The long-term goal is a powered landing.</p></div>
+  <div class="split even">
+    <table class="spec"><caption>Steering</caption>
+      <tr><th>motor swing</th><td>±8° in any direction</td></tr><tr><th>moved by</th><td>2 SG90 servos</td></tr><tr><th>motor</th><td>29 mm</td></tr><tr><th>body tube</th><td>65 mm inside</td></tr></table>
+    <table class="spec"><caption>Flight computer</caption>
+      <tr><th>board</th><td>Teensy 4.0</td></tr><tr><th>tilt</th><td>MPU-6050</td></tr><tr><th>height</th><td>BMP180 barometer</td></tr><tr><th>log</th><td>microSD card</td></tr><tr><th>if a sensor quits</th><td>The motor centers itself</td></tr></table>
+  </div>
+  <div class="car"><a href="img/tvc-teensy.jpg"><img src="img/t/tvc-teensy.jpg" alt="Teensy 4.0, motion sensor and barometer" loading="lazy"></a><a href="img/tvc-breadboard.jpg"><img src="img/t/tvc-breadboard.jpg" alt="The whole breadboard" loading="lazy"></a></div>
+  <h2 class="sub">Road to landing</h2>
+  <ol class="plan"><li class="now"><b>Bench test</b><span>The mount moves and the sensors talk. No motor yet.</span></li><li class=""><b>Static fire</b><span>Bolted down, real motor, steering on.</span></li><li class=""><b>Fly it</b><span>Steers on the way up, parachute on the way down.</span></li><li class=""><b>Land it</b><span>Under power, upright.</span></li></ol>
+  <div class="prose" data-words="tvc.plan"></div>
+</main>
+
+<script src="words.js?v=26"></script>
+<script src="media.js?v=26"></script>
+<script src="ascii.js?v=26"></script>
+<script src="sig.js?v=26"></script>
+<script src="project.js?v=26"></script>
+<script src="lab.js?v=26"></script>
+</body>
+</html>
