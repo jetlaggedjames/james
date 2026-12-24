@@ -12,7 +12,7 @@ window.GEAR = (function () {
         films: [["f15-rollout", "Ship 42 rolls out"]] },
       { n: 3, t: "Insta360 GO 3", d: "Tiny action camera", art: "go3", specs: [["weight", "35 g"], ["filmed", "Flight 15 from Rocket Ranch"]], href: "flight15.html",
         films: [["f15-liftoff", "Liftoff"], ["f15-booster", "Booster landing"], ["f15-catch", "Ship catch"]] },
-      { n: 4, t: "iPhone 17", d: "Phone", art: "phone", specs: [["main camera", "48 megapixels"]] } ] },
+      { n: 4, t: "iPhone 17 Pro", d: "Phone", art: "phone", specs: [["cameras", "Three, 48 megapixels each"]] } ] },
     { sec: "Telescopes", items: [
       { n: 5, t: "Sky-Watcher Flextube 300P", d: '12" GoTo Dobsonian', art: "dob", lens: /300P/, href: "telescope.html", specs: [["aperture", '305 mm (12")'], ["focal length", "1500 mm, f/4.9"], ["mount", "SynScan GoTo"]],
         shots: [S("tele-lawn", "On the lawn", "telescope.html"), S("astro-saturn-1111", "Saturn", "planets.html"), S("astro-moon-mono", "The Moon", "photos.html?cat=astro"), S("astro-m42", "Orion Nebula", "orion.html")] },

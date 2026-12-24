@@ -224,6 +224,6 @@
       <span>© ${new Date().getFullYear()} James</span>
       <span>last updated ${new Date(document.lastModified).toISOString().slice(0, 10)}</span>
     </footer>`);
-    for (const src of ["vibe.js?v=31", "search.js?v=31"]) { const v = document.createElement("script"); v.src = src; document.body.appendChild(v); }
+    for (const src of ["vibe.js?v=32", "search.js?v=32"]) { const v = document.createElement("script"); v.src = src; document.body.appendChild(v); }
   });
 })();

@@ -15,13 +15,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
-<script src="photos.js?v=31"></script>
-<script src="data.js?v=31"></script>
-<script src="projects.js?v=31"></script>
-<script src="site.js?v=31"></script>
+<script src="photos.js?v=32"></script>
+<script src="data.js?v=32"></script>
+<script src="projects.js?v=32"></script>
+<script src="site.js?v=32"></script>
 
 <main class="page moonpage">
   <div class="head"><h1>The Moon</h1><span class="meta" id="today"></span></div>
@@ -42,13 +42,13 @@
   <a class="big myshot bleed" href="img/astro-moon-mono.jpg"><img src="img/astro-moon-mono.jpg" alt="The Moon’s craters, photographed by James" loading="lazy"></a>
 </main>
 
-<script src="media.js?v=31"></script>
-<script src="ascii.js?v=31"></script>
-<script src="sig.js?v=31"></script>
-<script src="sky.js?v=31"></script>
+<script src="media.js?v=32"></script>
+<script src="ascii.js?v=32"></script>
+<script src="sig.js?v=32"></script>
+<script src="sky.js?v=32"></script>
 <script>
   document.getElementById("today").textContent = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric" });
-  const go = () => document.body.append(Object.assign(document.createElement("script"), { src: "moon.js?v=31" }));
+  const go = () => document.body.append(Object.assign(document.createElement("script"), { src: "moon.js?v=32" }));
   window.MOON ? go() : addEventListener("moonready", go);
 </script>
 </body>
