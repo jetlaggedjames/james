@@ -104,6 +104,39 @@
     return { on() { until = 0; go(); }, off() { goal = 0; until = 0; }, pulse(ms = 1100) { go(); until = performance.now() + ms; } };
   };
 
+  // how clear of some text a spot is: 0 on the letters, rising softly to 1 a little way out (a vignette around each)
+  window.clearOf = function (host, els, soft = 24, pad = 5) {
+    const h = host.getBoundingClientRect(), B = els.filter(e => e && e.offsetWidth).map(e => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return [r.left - h.left - pad, r.top - h.top - pad / 2, r.right - h.left + pad, r.bottom - h.top + pad / 2]; });
+    return (x, y) => { let k = 1; for (const [a, b, c, d] of B) { const q = Math.min(1, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)) / soft); k = Math.min(k, q * q * (3 - 2 * q)); } return k; };
+  };
+
+  // ---------------- page titles: light runs out from behind the title to the far end of its line, then dies away ----------------
+  const head = document.querySelector("main .head");
+  if (head && motionOK()) {
+    const cv = document.createElement("canvas"), x = cv.getContext("2d"), F = 9, A = F * .6, RAMP = ".:-=+*#%"; cv.className = "rays"; cv.setAttribute("aria-hidden", "true"); head.prepend(cv);
+    let raf = 0;
+    const run = () => {
+      const h1 = head.querySelector("h1"), bar = document.querySelector(".top").offsetHeight, up = Math.max(10, Math.min(60, head.offsetTop - bar)), side = Math.min(24, head.offsetLeft), W = head.offsetWidth + side * 2, H = head.offsetHeight + up - 3, d = Math.min(2, devicePixelRatio || 1);
+      cv.style.cssText = `left:${-side}px;top:${-up}px;width:${W}px;height:${H}px`; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); x.font = `500 ${F}px "IBM Plex Mono",monospace`; x.textBaseline = "top"; x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--blue").trim();
+      const keep = clearOf(cv, [h1, ...head.querySelectorAll(".meta")], 26), from = side + h1.offsetWidth / 2, far = Math.max(from, W - from), cells = [];
+      for (let y = 1; y + F <= H; y += F) for (let q = 0; q < W; q += A) { const k = keep(q + A / 2, y + F / 2) * Math.min(1, (y + 4) / 30, (q + 6) / 30, (W - q) / 30); if (k > .03) cells.push([q, y, Math.abs(q - from) / far, k, Math.random()]); }
+      const t0 = performance.now(), LEN = 3400; cancelAnimationFrame(raf);
+      const tick = now => {
+        const ms = now - t0, t = ms / 1000, front = Math.min(1.25, ms / 900 * 1.25), fade = ms > 1500 ? Math.max(0, 1 - (ms - 1500) / (LEN - 1500)) : 1; x.clearRect(0, 0, W, H);
+        for (const [q, y, e, k, n] of cells) {
+          if (e > front) continue; const rim = Math.max(0, 1 - (front - e) * 7) * (ms < 1100 ? 1 : 0);
+          const w = .46 + .3 * Math.sin(q * .017 - t * 3.1 + y * .07) + .22 * Math.sin(q * .041 - t * 4.6 - y * .11 + 1) + .16 * Math.sin(y * .23 + q * .006 - t * 1.7);
+          const v = (Math.max(0, w - .32) * 1.4 + rim * .5) * k * (1 - e * .45) * fade * fade; if (v < .05 + n * .06) continue;
+          x.globalAlpha = Math.min(.85, .12 + v); x.fillText(RAMP[Math.min(7, v * 9 + Math.sin(t * 6 + n * 40) * .5 | 0)] || ".", q, y);
+        }
+        x.globalAlpha = 1; if (ms < LEN) raf = requestAnimationFrame(tick); else { raf = 0; x.clearRect(0, 0, W, H); }
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(run, 180));
+    head.querySelector("h1").addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !raf) run(); });
+  }
+
   // ---------------- the small name in the header ----------------
   const mark = document.querySelector(".mark"), top = document.querySelector(".top");
   if (mark && top) {

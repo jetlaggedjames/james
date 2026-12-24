@@ -19,6 +19,7 @@ window.PHOTOS = (function () {
     // light copies for the grid and the text art (made by hand for the older clips; new uploads just use the original)
     if (SMALL.includes(p.src)) { p.small = p.src.replace("img/", "img/s/"); p.poster = p.small.replace(".mp4", ".jpg"); }
     p.name = p.title || p.place || p.no;
+    p.label = p.cat === "astro" ? p.name : "";   // shown on screen; every other picture speaks for itself
     p.tagList = String(p.tags || "").split(",").map(t => t.trim().toLowerCase()).filter(Boolean);
     if (p.date) {   // "2026-11-13" + "4:47 pm" -> "13 November 2026, 4:47 pm"
       const [y, m, d] = p.date.split("-").map(Number), mon = "January February March April May June July August September October November December".split(" ")[m - 1];

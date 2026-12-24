@@ -130,8 +130,10 @@
   const q = new URLSearchParams(location.search);
   const cur = ok => (ok ? ' aria-current="page"' : "");
   const gear = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" class="teeth"/><circle cx="12" cy="12" r="5.6" class="ring"/><circle cx="12" cy="12" r="2.2" class="hub"/></svg>`;
+  // first page of a visit, or a refresh: the menu slides up from behind its bar (and the homepage points at its buttons)
+  window.ARRIVED = (() => { let first = true; try { first = !sessionStorage.getItem("arrived"); sessionStorage.setItem("arrived", "1"); } catch (e) {} const n = performance.getEntriesByType && performance.getEntriesByType("navigation")[0]; return motionOK() && (first || !!n && n.type === "reload"); })();
   document.body.insertAdjacentHTML("afterbegin", `
-  <header class="top${isHome ? " home" : ""}">
+  <header class="top${isHome ? " home" : ""}${ARRIVED ? " arrive" : ""}">
     ${isHome ? "" : `<a class="mark" href="index.html" aria-label="James, home"><pre aria-hidden="true"></pre></a>`}
     <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
     <nav class="main">
@@ -162,6 +164,7 @@
   </header>`);
 
   const top = document.querySelector(".top");
+  if (ARRIVED) setTimeout(() => top.classList.remove("arrive"), 1700);
   const burger = top.querySelector(".burger"), nav = top.querySelector("nav.main");
   burger.onclick = () => {
     const open = !top.classList.contains("menu-open");
@@ -221,6 +224,6 @@
       <span>© ${new Date().getFullYear()} James</span>
       <span>last updated ${new Date(document.lastModified).toISOString().slice(0, 10)}</span>
     </footer>`);
-    for (const src of ["vibe.js?v=30", "search.js?v=30"]) { const v = document.createElement("script"); v.src = src; document.body.appendChild(v); }
+    for (const src of ["vibe.js?v=31", "search.js?v=31"]) { const v = document.createElement("script"); v.src = src; document.body.appendChild(v); }
   });
 })();

@@ -15,24 +15,24 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
-<script src="photos.js?v=30"></script>
-<script src="data.js?v=30"></script>
-<script src="projects.js?v=30"></script>
-<script src="site.js?v=30"></script>
+<script src="photos.js?v=31"></script>
+<script src="data.js?v=31"></script>
+<script src="projects.js?v=31"></script>
+<script src="site.js?v=31"></script>
 
 <main class="best" id="best" tabindex="-1" aria-label="The best 12 photos">
 </main>
 <a class="bx" href="photos.html" aria-label="Back to all photos">✕</a>
 <div class="bn" id="bn" aria-hidden="true"></div>
-<script src="ascii.js?v=30"></script>
+<script src="ascii.js?v=31"></script>
 <script>
   // the picks, in order: [file, how far across the subject sits (used when a phone crops the sides)]
   const PICKS = [["11", 50], ["bp-img_8047", 50], ["10", 40], ["bp-img_7359", 60], ["bp-img_7156", 56], ["bp-img_8167", 47], ["astro-moon-mono", 52], ["8", 50], ["18", 60], ["bp-img_7341", 62], ["bp-img_7760", 60], ["bp-img_7410", 24]];
   const root = document.getElementById("best"), all = PICKS.map(([f, x]) => [PHOTOS.find(p => p.src === `img/${f}.jpg`), x]).filter(p => p[0]);
-  root.insertAdjacentHTML("beforeend", all.map(([p, x], i) => `<section data-i="${i}" class="${p.h > p.w ? "tall" : "wide"}" style="--x:${x}%"><img src="${p.src}" alt="${p.name}" ${i > 1 ? 'loading="lazy"' : ""} draggable="false"><div class="bc"><b>${p.name}</b><span>${[p.place, p.when].filter(Boolean).join(" · ")}</span></div></section>`).join(""));
+  root.insertAdjacentHTML("beforeend", all.map(([p, x], i) => `<section data-i="${i}" class="${p.h > p.w ? "tall" : "wide"}" style="--x:${x}%"><img src="${p.src}" alt="${p.name}" ${i > 1 ? 'loading="lazy"' : ""} draggable="false"><div class="bc">${p.label ? `<b>${p.label}</b>` : ""}<span>${[p.place, p.when].filter(Boolean).join(" · ")}</span></div></section>`).join(""));
   const secs = [...root.querySelectorAll("section")], bn = document.getElementById("bn"); let at = 0;
   const io = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle("on", e.isIntersecting); if (e.isIntersecting) { at = +e.target.dataset.i; bn.textContent = String(at + 1).padStart(2, "0") + " / " + all.length; } }), { root, threshold: 0.55 });
   secs.forEach(s => io.observe(s));

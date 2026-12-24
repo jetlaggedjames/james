@@ -15,12 +15,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
-<script src="photos.js?v=30"></script>
-<script src="data.js?v=30"></script>
-<script src="site.js?v=30"></script>
+<script src="photos.js?v=31"></script>
+<script src="data.js?v=31"></script>
+<script src="site.js?v=31"></script>
 
 <main class="stage" id="stage">
   <div class="hello" id="hello">
@@ -34,9 +34,9 @@
   </div>
 </main>
 
-<script src="words.js?v=30"></script>
-<script src="ascii.js?v=30"></script>
-<script src="sig.js?v=30"></script>
+<script src="words.js?v=31"></script>
+<script src="ascii.js?v=31"></script>
+<script src="sig.js?v=31"></script>
 <script>
   const $ = id => document.getElementById(id), box = $("box"), cap = $("cap"), name = $("name"), fire = $("fire");
   const art = new AsciiArt($("art"), { cols: 260, minFont: 4 });
@@ -47,6 +47,11 @@
   const nameWidth = () => Math.min(400, innerWidth * 0.6);
   const glow = shine($("stage"), name, 150);
   const signed = drawSignature(name, nameWidth(), firstVisit).then(() => { if (firstVisit) glow.pulse(); });
+  // first look: the three buttons light up in turn, so it's clear where to go
+  if (ARRIVED) {
+    const nav = document.querySelector(".hbar nav"), glint = shine($("stage"), { textContent: "#", getBoundingClientRect: () => nav.getBoundingClientRect() }, 110);
+    signed.then(() => setTimeout(() => { nav.classList.add("hail"); glint.pulse(2300); }, firstVisit ? 250 : 1200));
+  }
   name.addEventListener("pointerenter", glow.on); name.addEventListener("pointerleave", glow.off);
 
   // ---- engine plume, measured from James's own photo of the landing burn: a tight, straight-sided jet,
@@ -93,7 +98,7 @@
     preloadArt(HOME[(i + 1) % HOME.length]);                 // next item is ready before it's needed
     const shown = await art.show(p, () => {                  // the label changes together with the picture, never before it
       noFire(); queueMicrotask(() => mine === run && plume(p));   // lights up along with the picture
-      cap.innerHTML = `<b>${p.no}</b> · ${p.name}`; cap.href = `photos.html?p=${p.src.split("/").pop().replace(/\.\w+$/, "")}`;
+      cap.innerHTML = `<b>${p.no}</b>${p.label || p.place ? " · " + (p.label || p.place) : ""}`; cap.setAttribute("aria-label", p.name); cap.href = `photos.html?p=${p.src.split("/").pop().replace(/\.\w+$/, "")}`;
     });
     if (mine !== run) return;                                // a newer click took over
     if (shown === false) return go(i + 1);                   // couldn't load: move on
