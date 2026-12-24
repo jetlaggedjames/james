@@ -1,6 +1,8 @@
 // Countdown to the next Starship flight, from The Space Devs' Launch Library. It only ticks once a real time has been set.
 (function () {
   const spots = document.querySelectorAll("[data-next]"); if (!spots.length) return;
+  // used only if the live list can't be reached (it allows a limited number of visits an hour)
+  const SAVED = { name: "Starship | Starlink Group 30-1 (Starship Flight 17)", net: "2027-01-31T00:00:00Z", p: 7 };
   const KEY = "nextship", HOUR = 3600000, get = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
   const pick = list => list.filter(l => /starship/i.test(l.name) && new Date(l.net) > Date.now() - 2 * HOUR && !(l.status && [3, 4, 7].includes(l.status.id))).sort((a, b) => new Date(a.net) - new Date(b.net))[0];
   async function data() {
@@ -9,7 +11,7 @@
       const r = await fetch("https://ll.thespacedevs.com/2.3.0/launches/upcoming/?search=starship&limit=6&mode=list&format=json"); if (!r.ok) throw 0;
       const l = pick((await r.json()).results); if (!l) throw 0; const o = { name: l.name, net: l.net, p: l.net_precision ? l.net_precision.id : 7 };
       try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), l: o, near: new Date(l.net) - Date.now() < 48 * HOUR })); } catch (e) {} return o;
-    } catch (e) { return old && new Date(old.l.net) > Date.now() - 2 * HOUR ? old.l : null; }
+    } catch (e) { return [old && old.l, SAVED].find(l => l && new Date(l.net) > Date.now() - 2 * HOUR) || null; }
   }
   data().then(l => {
     if (!l) return; const n = (l.name.match(/flight\s+(\d+)/i) || [])[1], title = n ? "Flight " + n : l.name.replace(/^starship\s*\|\s*/i, ""), T = new Date(l.net), p = l.p, two = x => String(x).padStart(2, "0");
