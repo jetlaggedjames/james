@@ -41,7 +41,8 @@
     return [alt / r, (az / r + 360) % 360];
   }
   const at = (n, t) => altaz(typeof n === "string" ? pos(n, t) : n, t);
-  window.SKY = { at, pos };
+  const dist = (n, t) => { const T = JC(t), a = helio(n, T), b = helio("Earth", T); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };   // in Earth-Sun distances
+  window.SKY = { at, pos, dist };
 
   const root = document.getElementById("sky"); if (!root) return;
   const MIN = 60000, step = 5 * MIN, now = Date.now(), sun = t => at("Sun", t)[0];
@@ -81,6 +82,7 @@
   const tone = s => { let i = 0; while (i < 2 && s < HUES[i + 1][0]) i++; const a = HUES[i], b = HUES[i + 1], k = Math.max(0, Math.min(1, (s - a[0]) / (b[0] - a[0]))); return [1, 2, 3].map(n => `rgb(${lerp(a[n], b[n], k)})`); };
   range.min = 0; range.max = Math.round((rise - set) / step); range.value = Math.round(((now > set && now < rise ? now : set + 100 * MIN) - set) / step);
   const noise = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+  let mark = null;
   function draw() {
     const t = set + range.value * step, W = root.clientWidth, H = root.clientHeight, fs = Math.max(6.5, W / 170 / 0.6), C = Math.floor(W / (fs * 0.6)), R = Math.floor(H / fs), G = Math.max(5, Math.round(R * 0.17));
     pre.style.fontSize = fs + "px";
@@ -98,13 +100,15 @@
     const all = BODIES.map(([n]) => [n, xy(at(n, t))]).filter(b => b[1]);   // a close neighbour on the right pushes the label to the left
     BODIES.forEach(([n, eye]) => { const p = xy(at(n, t)), crowd = p && all.some(([m, q]) => m !== n && q[0] >= p[0] && (q[0] - p[0]) * W < 74 && Math.abs(q[1] - p[1]) * H < 13); if (!p || (eye ? dark < 0.05 && n !== "Moon" : dark < 0.8)) return; h += `<span class="${n === "Moon" ? "moonp" : PIC[n] ? "pic" : eye ? "" : "faint"}${p[0] > 0.8 || crowd && p[0] > 0.2 ? " left" : ""}" style="left:${p[0] * 100}%;top:${p[1] * sky / R * 100}%"><i${PIC[n] ? ` style="background-image:url(img/s/p-${n.toLowerCase()}.jpg)"` : n === "Moon" ? "" : ` style="background:${HUE[n]}"`}></i>${n}</span>`; });
     if (W > 560) STARS.forEach(([n, ra, de]) => { if (!n || dark < 0.5) return; const p = xy(at([ra + 0.35, de], t)); if (p && p[0] < 0.94 && !(p[0] < .32 && p[1] < .24)) h += `<span class="star${n === "Betelgeuse" ? " left" : ""}" style="left:${p[0] * 100}%;top:${p[1] * sky / R * 100}%">${n}</span>`; });
-    tags.innerHTML = h;
+    if (mark && mark[0]) { const p = xy(at(mark[0], t)); if (p) h += `<span class="aim${p[0] > .8 ? " left" : ""}" style="left:${p[0] * 100}%;top:${p[1] * sky / R * 100}%"><i></i>${mark[1]}</span>`; }
+    tags.innerHTML = h; if (mark && !mark[0]) [...tags.children].forEach(e => e.textContent === mark[1] && e.classList.add("aimed"));
     lab.textContent = clock(t); list.style.setProperty("--at", range.value / range.max);
   }
   range.addEventListener("input", () => { stop = true; draw(); }); let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(draw, 100); });
   // the first time it scrolls into view, the evening runs from sunset up to now
   let stop = false; const goal = +range.value; draw();
   if (motionOK()) { const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect(); const t0 = performance.now(), go = n => { if (stop) return; const k = Math.min(1, (n - t0) / 2600); range.value = goal * (1 - (1 - k) ** 3); draw(); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: .35 }); io.observe(root); }
+  Object.assign(SKY, { night: { set, rise }, mark(q, n) { mark = [q, n]; draw(); }, go(t) { stop = true; const a = +range.value, b = (t - set) / step, t0 = performance.now(), f = n => { const k = motionOK() ? Math.min(1, (n - t0) / 900) : 1; range.value = a + (b - a) * (1 - (1 - k) ** 3); draw(); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); } });
   const mini = () => { const c = document.createElement("canvas"); MOON.draw(c, MOON.at(now), 30).then(() => document.documentElement.style.setProperty("--moonimg", `url(${c.toDataURL()})`)); };
   window.MOON ? mini() : addEventListener("moonready", mini);
 })();
