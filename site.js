@@ -141,7 +141,6 @@
           <a href="drawer.html?d=projects&s=aerospace">Aerospace</a>
           <a href="drawer.html?d=projects&s=rocketry">Rocketry</a>
           <a href="drawer.html?d=projects&s=telescope">Telescope</a>
-          <a href="drawer.html?d=projects&s=misc">Misc</a>
         </div></div>
       <div><a href="drawer.html?d=writings"${cur(here === "drawer.html" && q.get("d") === "writings")}>Writings</a></div>
       <div><a href="flight15.html"${cur(here === "flight15.html")}>Videos</a></div>
@@ -221,6 +220,6 @@
       <span>© ${new Date().getFullYear()} James</span>
       <span>last updated ${new Date(document.lastModified).toISOString().slice(0, 10)}</span>
     </footer>`);
-    for (const src of ["vibe.js?v=26", "search.js?v=26"]) { const v = document.createElement("script"); v.src = src; document.body.appendChild(v); }
+    for (const src of ["vibe.js?v=27", "search.js?v=27"]) { const v = document.createElement("script"); v.src = src; document.body.appendChild(v); }
   });
 })();
