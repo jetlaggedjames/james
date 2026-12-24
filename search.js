@@ -14,7 +14,7 @@
 
   async function load() {
     if (items) return;
-    if (!window.PROJECTS) await script("projects.js?v=34");
+    if (!window.PROJECTS) await script("projects.js?v=35");
     items = PROJECTS.map(p => ({ no: p.no, t: p.title, href: p.href, k: p.sub + " project " + STATUS[p.status], thumb: p.thumb, w: 3 }))
       .concat(PAGES.map(([t, href, k, no]) => ({ no: no || "page", t, href, k, w: 2 })))
       .concat((window.PHOTOS || []).map(p => ({ no: p.no, t: p.name, href: `photos.html?cat=${p.cat}#${p.no}`, thumb: p.thumb || (p.type === "image" ? p.src : ""),
@@ -23,7 +23,7 @@
     const tn = {}; (window.PHOTOS || []).forEach(p => (p.tagList || []).forEach(t => (tn[t] = tn[t] || []).push(p)));
     Object.keys(tn).forEach(t => { if (tn[t].length > 1) items.push({ no: "tag", t, n: tn[t].length, href: "photos.html?tag=" + encodeURIComponent(t), k: "photos", thumb: tn[t][0].thumb, w: 9, tag: 1 }); });
     // the words on each project page, and the gear list, come from the pages themselves
-    if (!window.GEAR) await script("gear.js?v=34");
+    if (!window.GEAR) await script("gear.js?v=35");
     GEAR.forEach(s => s.items.forEach(x => items.push({ no: x.no, t: x.t, k: [x.d, s.sec, "gear", ...(x.specs || []).flat()].join(" "), href: "gear.html#" + x.no, w: 2 })));
     PROJECTS.forEach(p => text(p.href).then(d => { const m = d && d.querySelector("main"); if (m) { items.find(x => x.href === p.href).body = m.textContent.replace(/\s+/g, " "); draw(); } }));
   }
