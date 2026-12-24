@@ -357,17 +357,11 @@ form.card button:hover{background:var(--blue)}
 @media (max-width:600px){.hero.pgrid a{overflow-x:auto;cursor:default}.hero.pgrid img{width:760px;max-width:none}.hero.pgrid figcaption::before{content:'swipe → '}}
 /* tall pictures: launch and landing side by side, stacked on phones */
 
-/* footer moon, launch button, rocket */
+/* footer moon */
 .moon{display:flex;align-items:center;gap:10px;font-size:11px;line-height:1.45}
 .moon b{font-weight:500;color:var(--ink)}
 
-.launch{font:11px var(--mono);background:none;border:1px solid var(--ink);color:var(--ink);padding:7px 11px;cursor:pointer;box-shadow:3px 3px 0 var(--rule);transition:transform .15s,box-shadow .15s}
-.launch:hover,.launch:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--rule)}
-.rocket{position:fixed;left:50%;top:0;z-index:50;pointer-events:none;will-change:transform;transform:translate(-50%,110vh)}
-.rocket pre{margin:0;font:700 13px/13px var(--mono);white-space:pre}
-.rocket .ship{color:var(--ink);background:linear-gradient(var(--paper),var(--paper)) 50% 100%/62% 91% no-repeat}.rocket .plume{color:var(--blue-2);height:338px}
-
-@media (max-width:600px){footer .moon{order:-2}footer .launch{order:-1}footer{row-gap:12px}}
+@media (max-width:600px){footer .moon{order:-1;flex-basis:100%}.top.home~footer .moon{flex-basis:auto}footer{row-gap:12px}}
 /* home keeps to one screen: compact footer */
 @media (max-width:600px){.top.home~footer{padding:8px 16px;row-gap:0;flex-wrap:nowrap}.top.home~footer>span:first-child,.top.home~footer>span:last-child{display:none}}
 

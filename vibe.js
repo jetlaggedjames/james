@@ -1,4 +1,4 @@
-// Small living details: tonight's moon and a "launch to top" rocket in the footer, and numbers that roll into place.
+// Small living details: tonight's moon in the footer, and numbers that roll into place.
 (function () {
   const footer = document.querySelector("footer"); if (!footer) return;
 
@@ -33,71 +33,9 @@
   const now = moon(Date.now());
   const updated = footer.lastElementChild;
   updated.insertAdjacentHTML("beforebegin", `
-    <a class="moon" href="sky.html" title="What's up tonight"><canvas aria-hidden="true"></canvas><span>moon now<br><b>${now.name}, ${Math.round(now.lit * 100)}%</b></span></a>
-    ${document.querySelector(".stage") ? "" : `<button class="launch" type="button" aria-label="Back to the top"><span aria-hidden="true">launch ↑</span></button>`}`);
+    <a class="moon" href="sky.html" title="What's up tonight"><canvas aria-hidden="true"></canvas><span>moon now<br><b>${now.name}, ${Math.round(now.lit * 100)}%</b></span></a>`);
   MOON.draw(footer.querySelector(".moon canvas"), now, 54);
   dispatchEvent(new Event("moonready"));
-
-  // ---- launch: a text rocket climbs the screen and takes the page to the top with it ----
-  const SHIP = [
-    "    /\\    ",
-    "   /##\\   ",
-    "  |####|  ",
-    " /|####|\\ ",
-    "  |####|  ",
-    "  |####|  ",
-    " /|####|\\ ",
-    " \\|####|/ ",
-    "  |XXXX|  ",
-    " =|::::|= ",
-    "  |::::|  ",
-    "  |::::|  ",
-    "  |::::|  ",
-    "  |::::|  ",
-    "  |::::|  ",
-    " /|::::|\\ ",
-    "  |_/\\_|  "].join("\n");
-  const plume = () => {
-    let s = "";
-    for (let y = 0; y < 26; y++) {
-      const f = y / 26, half = 1.6 + f * 3.2;
-      for (let x = -5; x < 5; x++) {
-        const d = Math.abs(x + 0.5) / half, k = (1 - d) * (1 - f * 0.85) * (0.55 + Math.random() * 0.7);
-        s += d > 1 || k < 0.1 ? " " : k > 0.75 ? "#" : k > 0.5 ? "*" : k > 0.3 ? "+" : k > 0.18 ? ":" : ".";
-      }
-      s += "\n";
-    }
-    return s;
-  };
-  let flying = false;
-  const btn = footer.querySelector(".launch");
-  if (btn) btn.onclick = () => {
-    if (!motionOK()) { scrollTo(0, 0); return; }
-    if (flying) return; flying = true;
-    const el = document.createElement("div");
-    el.className = "rocket"; el.setAttribute("aria-hidden", "true");
-    el.innerHTML = `<pre class="ship"></pre><pre class="plume"></pre>`;
-    el.firstChild.textContent = SHIP; document.body.appendChild(el);
-    const flame = el.lastChild, H = innerHeight, ship = el.firstChild.offsetHeight, total = el.offsetHeight;
-    const y0 = scrollY, HOLD = 650, CLIMB = 1700, t0 = performance.now();
-    let tick = 0, last = null;
-    const frame = t => {
-      const dt = t - t0;
-      if (tick++ % 3 === 0) flame.textContent = plume();
-      const rise = Math.min(1, dt / HOLD), c = Math.max(0, (dt - HOLD) / CLIMB), k = Math.min(1, c) ** 2.4;
-      // rolls up from below, sits on its flame for a moment, then goes
-      const pad = H - ship - 34, from = H + 10;
-      const y = (from + (pad - from) * (1 - (1 - rise) ** 3)) * (1 - k) - (total + 20) * k;
-      const shake = c < 0.35 ? (Math.random() - 0.5) * 2.4 : 0;
-      el.style.transform = `translate(calc(-50% + ${shake}px), ${y}px)`;
-      flame.style.opacity = rise < 0.55 ? 0 : 1;
-      // the reader can take over at any time by scrolling
-      if (last !== null && Math.abs(scrollY - last) > 4) last = NaN;
-      if (last === null || last === last) { scrollTo({ top: y0 * (1 - k), behavior: "instant" }); last = scrollY; }
-      if (c < 1) requestAnimationFrame(frame); else { el.remove(); flying = false; }
-    };
-    requestAnimationFrame(frame);
-  };
 
   // ---- numbers in the stat boxes roll, then lock in from left to right ----
   if (motionOK() && "IntersectionObserver" in window) {
