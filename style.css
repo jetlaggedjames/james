@@ -5,9 +5,9 @@
   --ease:cubic-bezier(.65,0,.35,1); --out:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.3,1.5,.5,1);
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --paper:#0d0f14; --paper-2:#151820; --ink:#e8e6df; --ink-2:#8f8d86; --rule:#2a2e38; --blue:#8fb0ff; --blue-2:#b9ccff; --art:#c9ccd6; color-scheme:dark;}}
-:root[data-theme="dark"]{--paper:#0d0f14; --paper-2:#151820; --ink:#e8e6df; --ink-2:#8f8d86; --rule:#2a2e38; --blue:#8fb0ff; --blue-2:#b9ccff; --art:#c9ccd6; color-scheme:dark;}
+/* dark is the default; "auto" follows the device */
+:root:not([data-theme="light"],[data-theme="auto"]){--paper:#0d0f14; --paper-2:#151820; --ink:#e8e6df; --ink-2:#8f8d86; --rule:#2a2e38; --blue:#8fb0ff; --blue-2:#b9ccff; --art:#c9ccd6; color-scheme:dark;}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"]{--paper:#0d0f14; --paper-2:#151820; --ink:#e8e6df; --ink-2:#8f8d86; --rule:#2a2e38; --blue:#8fb0ff; --blue-2:#b9ccff; --art:#c9ccd6; color-scheme:dark;}}
 
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);color:var(--ink)}
@@ -299,8 +299,9 @@ form.card button:hover{background:var(--blue)}
 
 /* ---------- project status ---------- */
 :root{--green:#1f7a3d;--red:#b3261e;--flame:#df4d22;--gold:#d99a12;--pink:#c2437f}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--green:#6fcf8b;--red:#ff8a80;--flame:#ff7a4d;--gold:#f5bd45;--pink:#f07fb4}}
-:root[data-theme="dark"]{--green:#6fcf8b;--red:#ff8a80;--flame:#ff7a4d;--gold:#f5bd45;--pink:#f07fb4}
+/* dark is the default; "auto" follows the device */
+:root:not([data-theme="light"],[data-theme="auto"]){--green:#6fcf8b;--red:#ff8a80;--flame:#ff7a4d;--gold:#f5bd45;--pink:#f07fb4}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"]{--green:#6fcf8b;--red:#ff8a80;--flame:#ff7a4d;--gold:#f5bd45;--pink:#f07fb4}}
 .badge-s{display:inline-block;vertical-align:middle;font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;padding:4px 6px;white-space:nowrap}
 .badge-s.wip{color:var(--blue)} .badge-s.done{color:var(--green)} .badge-s.cancelled{color:var(--red)}
 

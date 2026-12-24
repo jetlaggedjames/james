@@ -9,6 +9,7 @@
     set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
   };
   const applyPrefs = () => {
+    if (store.get("theme") === "dark") store.set("theme", null);   // dark is the default now
     const t = store.get("theme"); t ? (root.dataset.theme = t) : delete root.dataset.theme;
     const m = store.get("motion"); m ? (root.dataset.motion = m) : delete root.dataset.motion;
   };
@@ -154,7 +155,7 @@
       <button class="gear" type="button" aria-label="Site settings" aria-expanded="false">${gear}</button>
       <div class="panel" role="dialog" aria-label="Site settings">
         <div class="ph">site settings</div>
-        <div class="row"><span>theme</span><div class="seg" data-k="theme"><button data-v="">auto</button><button data-v="light">light</button><button data-v="dark">dark</button></div></div>
+        <div class="row"><span>theme</span><div class="seg" data-k="theme"><button data-v="">dark</button><button data-v="light">light</button><button data-v="auto">auto</button></div></div>
         <div class="row"><span>motion</span><div class="seg" data-k="motion"><button data-v="">full</button><button data-v="reduced">calm</button></div></div>
       </div>
     </div>
@@ -220,6 +221,6 @@
       <span>© ${new Date().getFullYear()} James</span>
       <span>last updated ${new Date(document.lastModified).toISOString().slice(0, 10)}</span>
     </footer>`);
-    for (const src of ["vibe.js?v=28", "search.js?v=28"]) { const v = document.createElement("script"); v.src = src; document.body.appendChild(v); }
+    for (const src of ["vibe.js?v=29", "search.js?v=29"]) { const v = document.createElement("script"); v.src = src; document.body.appendChild(v); }
   });
 })();
