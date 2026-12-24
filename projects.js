@@ -10,6 +10,7 @@ window.PROJECTS = [
   { sub: "rocketry",  title: "Two-stage Starship",     status: "wip",  date: "",           href: "two-stage.html",  thumb: "img/t/starship-kit.jpg" },
   { sub: "telescope", title: "Planet Season",          status: "done", date: "2026-11-11", href: "planets.html",    thumb: "img/t/jupiter-still-poster.jpg" },
   { sub: "aerospace", title: "Flight 15, start to finish", status: "done", date: "2026-11-15", href: "timeline.html", thumb: "img/t/bp-img_8047.jpg" },
+  { sub: "aerospace", title: "Starbase photo map",     status: "done", date: "2026-12-23", href: "map.html",        thumb: "img/t/map-ascii.jpg" },
 ].map((p, i) => Object.assign(p, { no: "PRJ-" + String(i + 1).padStart(4, "0") }));
 
 window.STATUS = { wip: "WIP", done: "Done", cancelled: "Cancelled" };

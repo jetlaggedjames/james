@@ -2,18 +2,9 @@
 // Spots are placed by hand (the camera has no GPS). f: compass direction faced, from what's in the picture or where the Sun was.
 (function () {
   const root = document.getElementById("map"); if (!root) return;
-  const PAD = [-97.1573, 25.9972], BAY = [-97.1866, 25.9874], KX = Math.cos(25.98 * Math.PI / 180), r = Math.PI / 180;
-  const to = (a, b) => (Math.atan2((b[0] - a[0]) * KX, b[1] - a[1]) / r + 360) % 360;
-  const OUT = [-97.2052, 25.9617], ROAD = [-97.1583, 25.9986], WEST = [-97.1608, 25.9977], SITE = [-97.1842, 25.9868], AIR = [-97.171, 26.0055];
-  const SPOTS = [
-    { id: "outpost", n: "Rocket Ranch Outpost", at: OUT, view: [-97.1795, 25.9802, .098], p: [["f15-ten-rockets", to(OUT, PAD)], ["18", to(OUT, PAD)], ["bp-img_8047", to(OUT, PAD)], ["5", to(OUT, PAD)], ["6", 64], ["bp-img_8153", 72], ["bp-img_8167", 74], ["7", 60], ["20", to(OUT, PAD)], ["23", to(OUT, PAD)], ["f15-catch-composite", to(OUT, PAD)], ["17", to(OUT, PAD)]] },
-    { id: "road", lab: "up", n: "Roadside at the pads", at: ROAD, view: [-97.1574, 25.9973, .0125], p: [["11", 142], ["8", to(ROAD, PAD)], ["10", to(ROAD, PAD)], ["19", to(ROAD, PAD)], ["22", to(ROAD, PAD)], ["9", 96], ["bp-img_7117", 118], ["bp-img_7114", 122], ["1", 125], ["bp-img_7156", to(ROAD, PAD)], ["bp-img_7158", to(ROAD, PAD)]] },
-    { id: "rollout", lab: "down", n: "Rollout crowd", at: WEST, view: [-97.1665, 25.9952, .03], p: [["bp-img_7410", 98], ["bp-img_7274", to(WEST, BAY)], ["bp-img_7300", to(WEST, BAY)], ["bp-img_7308", to(WEST, BAY)], ["bp-img_7319", 230], ["bp-img_7341", 214], ["bp-img_7359", 150], ["bp-img_7370", 96], ["bp-img_7422", 100]] },
-    { id: "site", n: "Build site", at: SITE, view: [-97.184, 25.9872, .024], p: [["bp-img_7093", 300], ["bp-img_7089", 300], ["21", 305], ["bp-img_7080", 305], ["bp-img_7478", 290], ["bp-img_7476", 250]] },
-    { id: "air", n: "Helicopter", at: AIR, view: [-97.1665, 25.9965, .055], p: [["bp-img_7700", 118], ["bp-img_7606", 112], ["3", 150], ["bp-img_7760", 150], ["bp-img_7753", 220]] }
-  ];
-  const file = f => { const p = PHOTOS.find(p => p.src === `img/${f}.jpg`); return { src: `img/${f}.jpg`, thumb: p && p.thumb || `img/t/${f}.jpg`, name: p ? p.name : "Fourteen exposures of the ship coming down" }; };
-  const cv = root.querySelector("canvas"), x = cv.getContext("2d"), box = root.querySelector(".mapv"), pins = root.querySelector(".pins"), strip = root.querySelector(".mapstrip"), shot = root.querySelector(".mapshot"), say = root.querySelector(".mapsay");
+  const KX = Math.cos(25.98 * Math.PI / 180), r = Math.PI / 180;
+  const file = f => { const p = PHOTOS.find(p => photoId(p.src) === f); return p ? { p, src: p.poster || p.src, thumb: p.poster || p.thumb || p.src, name: p.name, href: "photos.html?p=" + encodeURIComponent(f) } : { src: `img/${f}.jpg`, thumb: `img/t/${f}.jpg`, name: "Fourteen exposures of the ship coming down", href: "composites.html" }; };
+  const cv = root.querySelector("canvas"), x = cv.getContext("2d"), box = root.querySelector(".mapv"), pins = root.querySelector(".pins"), strip = root.querySelector(".mapstrip"), shot = root.querySelector(".mapshot"), say = root.querySelector(".mapsay"), more = root.querySelector(".mapinfo");
   // the two pictures under the map: [file, west, south, east, north]
   const SRC = [["map-starbase", -97.222, 25.951, -97.1245, 26.0095], ["map-pads", -97.1672, 25.9902, -97.1488, 26.0008]].map(([f, w, s, e, n]) => ({ f, w, s, e, n }));
   const load = q => new Promise(y => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0); q.W = c.width; q.H = c.height; q.d = g.getImageData(0, 0, c.width, c.height).data; y(); }; i.onerror = y; i.src = `img/${q.f}.jpg`; });
@@ -44,21 +35,24 @@
       if (target) { const z = from[2] * (target[2] / from[2]) ** e, w = from[2] === target[2] ? e : (z - from[2]) / (target[2] - from[2]); view = [from[0] + (target[0] - from[0]) * w, from[1] + (target[1] - from[1]) * w, z]; }
       beam = full * (1 - (1 - u) ** 3); draw(n); if (k < 1 || u < 1 || born && n - born < 950) raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go);
   }
-  const WORD = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"], fit = v => {   // never past the edge of the picture
+  const fit = v => {   // never past the edge of the picture
     const q = SRC[0], w = Math.min(v[2], (q.n - q.s) / KX * W / H, q.e - q.w), h = w * KX * H / W, c = (x, a, b) => Math.max(a, Math.min(b, x)); return [c(v[0], q.w + w / 2, q.e - w / 2), c(v[1], q.s + h / 2, q.n - h / 2), w]; };
   function show(i, move) {
-    pic = i; const s = SPOTS[cur], [f, d] = s.p[i], o = file(f), im = shot.querySelector("img"); im.src = o.thumb; im.alt = o.name; shot.href = o.src; const big = new Image(); big.onload = () => { if (SPOTS[cur].p[pic][0] === f) im.src = o.src; }; big.src = o.src;
-    say.innerHTML = `<b>${s.n}</b><span>facing ${WORD[Math.round(d / 45) % 8]}, ${Math.round(d)}°${s.id === "outpost" ? " · 3.7 miles from the pad" : ""}</span>`;
+    pic = i; const s = SPOTS[cur], [f, d] = s.p[i], o = file(f), im = shot.querySelector("img"); im.src = o.thumb; im.alt = o.name; shot.href = o.href; const big = new Image(); big.onload = () => { if (SPOTS[cur].p[pic][0] === f) im.src = o.src; }; big.src = o.src;
+    const m = mapped(f), p = o.p || {}, tag = t => `<a href="photos.html?tag=${encodeURIComponent(t)}">#${t}</a>`;
+    say.innerHTML = `<b>${s.n}</b><a href="${o.href}">${o.p ? "open " + p.no : "see the composites"} →</a>`;
+    more.innerHTML = [["facing", m.facing], ["from the pad", s.id === "outpost" ? "3.7 miles" : ""], ["date", p.when], ["camera", p.camera], ["lens", p.lens], ["tags", (p.tagList || []).map(tag).join(" ")]].filter(([, x]) => x).map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("");
+    history.replaceState(null, "", "?p=" + encodeURIComponent(f));
     [...strip.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i)); const b = strip.children[i]; strip.scrollTo({ left: b.offsetLeft - strip.clientWidth / 2 + b.clientWidth / 2, behavior: "smooth" }); beam = 0; fly(move ? fit(s.view) : null);
   }
-  function spot(n, first) {
+  function spot(n, first, k = 0) {
     cur = n; const s = SPOTS[n]; [...pins.children].forEach((p, i) => i < SPOTS.length && p.setAttribute("aria-pressed", i === n));
-    strip.innerHTML = s.p.map(([f]) => { const o = file(f); return `<button type="button"><img src="${o.thumb}" alt="${o.name}" loading="lazy"></button>`; }).join(""); [...strip.children].forEach((b, i) => b.onclick = () => show(i)); show(0, true); if (first) view = fit(s.view);
+    strip.innerHTML = s.p.map(([f]) => { const o = file(f); return `<button type="button"><img src="${o.thumb}" alt="${o.name}" loading="lazy"></button>`; }).join(""); [...strip.children].forEach((b, i) => b.onclick = () => show(i)); show(k, true); if (first && !k) view = fit(s.view);
   }
   pins.innerHTML = SPOTS.map(s => `<button type="button" class="pinb ${s.lab || ""}"><i></i><span>${s.n}<em>${s.p.length}</em></span></button>`).join("") + `<b class="place">launch pads</b><b class="place">Gulf</b><b class="place">Rio Grande</b>`;
   [...pins.children].forEach((p, i) => { p.at = i < SPOTS.length ? SPOTS[i].at : [[-97.1545, 25.9925], [-97.1425, 25.982], [-97.183, 25.9565]][i - SPOTS.length]; if (i < SPOTS.length) p.onclick = () => spot(i); });
   root.querySelector(".mapall").onclick = () => fly(fit(SPOTS[0].view));
-  size(); const start = () => Promise.all([load(SRC[0]), document.fonts ? document.fonts.load('600 9px "IBM Plex Mono"').catch(() => {}) : 0]).then(() => { born = performance.now(); spot(0, true); load(SRC[1]).then(() => draw(performance.now())); });
-  const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); start(); } }, { rootMargin: "200px" }); io.observe(root);
+  size(); const start = () => Promise.all([load(SRC[0]), document.fonts ? document.fonts.load('600 9px "IBM Plex Mono"').catch(() => {}) : 0]).then(() => { born = performance.now(); const want = mapped(new URLSearchParams(location.search).get("p")); if (want) view = fit(SPOTS[0].view); spot(want ? want.spot : 0, !want, want ? want.pic : 0); load(SRC[1]).then(() => draw(performance.now())); });
+  start();
   let w0 = innerWidth, rt; addEventListener("resize", () => { if (innerWidth === w0) return; w0 = innerWidth; clearTimeout(rt); rt = setTimeout(() => { size(); view = fit(SPOTS[cur].view); draw(performance.now()); }, 120); });
 })();
